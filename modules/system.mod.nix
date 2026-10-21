@@ -7,7 +7,7 @@ _: {
   };
 
   flake.nixosModules.system-services =
-    { config, ... }:
+    { config, pkgs, ... }:
     let
       inherit (config.local) user;
     in
@@ -16,6 +16,8 @@ _: {
         dbus.implementation = "broker";
         getty.autologinUser = user.name;
         syslogd.tty = "tty4";
+
+        udev.packages = [ pkgs.stlink ];
       };
     };
 
@@ -23,4 +25,5 @@ _: {
     systemd.settings.Manager.DefaultTimeoutStopSec = "10s";
     systemd.user.settings.Manager.DefaultTimeoutStopSec = "10s";
   };
+
 }

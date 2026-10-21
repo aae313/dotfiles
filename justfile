@@ -24,8 +24,8 @@ curgen:
     sudo nix-env --list-generations --profile /nix/var/nix/profiles/system
 
 up:
-    nix flake update
-    nh os switch -- --impure
+    nix --extra-experimental-features pipe-operators flake update
+    nh os switch -- --extra-experimental-features pipe-operators --impure
 
 history:
     nix profile history --profile /nix/var/nix/profiles/system

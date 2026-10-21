@@ -58,6 +58,7 @@ _: {
             "wheel"
             "systemd-journal"
             "plugdev"
+            "dialout"
           ];
         };
 

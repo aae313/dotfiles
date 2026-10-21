@@ -17,7 +17,7 @@
     in
     {
       nix = {
-        package = pkgs.lixPackageSets.git.lix;
+        package = pkgs.nixVersions.latest;
         registry =
           mapAttrs (_: flake: { inherit flake; })
           <| filterAttrs (name: flake: name != "self" && isType "flake" flake) inputs;
@@ -64,7 +64,7 @@
             "flakes"
             "nix-command"
             "cgroups"
-            "pipe-operator"
+            "pipe-operators"
           ];
 
           substituters = [

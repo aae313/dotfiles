@@ -11,7 +11,7 @@ output "HDMI-A-1" {
     }
     layout {
         struts {
-            left 600
+            left 800
         }
     }
 }

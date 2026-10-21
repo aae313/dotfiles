@@ -1,6 +1,9 @@
 {
     "layer": "top",
-    "output": "DP-1",
+    "output": [
+        "DP-1",
+        "eDP-1"
+    ],
     "height": 22,
     "spacing": 2,
 

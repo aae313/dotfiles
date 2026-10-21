@@ -170,7 +170,7 @@ _: {
         cursor = "#${palette.fgMain}";
         cursor_text_color = "#${palette.bgMain}";
 
-        active_tab_background = "#${palette.bgTabCurrent}";
+        active_tab_background = "#${palette.bgSelection}";
         active_tab_foreground = "#${palette.fgMain}";
         inactive_tab_background = "#${palette.bgTabOther}";
         inactive_tab_foreground = "#${palette.fgModeLineInactive}";

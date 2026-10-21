@@ -35,6 +35,8 @@ _: {
         pkgs.sysstat
         pkgs.usbutils
         pkgs.util-linux
+        pkgs.unzip
+        pkgs.zip
       ];
     };
 }

@@ -9,10 +9,10 @@ _: {
         packages = [
           pkgs.anki
           pkgs.sioyek
-          # pkgs.obsidian
+          pkgs.obsidian
           pkgs.pwvucontrol
           pkgs.ticktick
-          # pkgs.vesktop
+          pkgs.vesktop
         ];
 
         rum.programs.imv.enable = true;

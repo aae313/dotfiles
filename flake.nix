@@ -26,8 +26,6 @@
 
     neovim-nightly.url = "github:nix-community/neovim-nightly-overlay/f27953eea28eb3a0bf58d84e8d51f65b1dfed481";
 
-    nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
-
     niri = {
       url = "github:epireyn/niri-flake";
       inputs.nixpkgs.follows = "nixpkgs";

@@ -21,11 +21,12 @@ _: {
           enable = true;
           package = null;
           settings = {
-            user = {
-              inherit (user) email;
-              name = user.handle;
-              signingkey = "${user.home}/.ssh/id_ed25519.pub";
-            };
+            include.path = pkgs.writeText "git-default-identity" /* gitconfig */ ''
+              [user]
+                  email = "${user.email}"
+                  name = "${user.handle}"
+                  signingkey = "${user.home}/.ssh/id_ed25519.pub"
+            '';
             color.ui = "auto";
             core.preloadIndex = true;
             commit.verbose = true;

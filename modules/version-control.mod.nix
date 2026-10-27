@@ -36,6 +36,7 @@ _: {
               st = "status";
             };
             init.defaultBranch = "main";
+            push.default = "simple";
             diff = {
               external = getExe pkgs.difftastic;
               tool = "difftastic";

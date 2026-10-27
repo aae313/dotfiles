@@ -47,6 +47,7 @@ _: {
             pager.difftool = true;
             fetch.fsckObjects = true;
             credential.helper = "store";
+            "includeIf \"gitdir:~/dev/uni/\"".path = "~/.config/git/uni";
             "url \"ssh://git@github.com/\"".insteadOf = "https://github.com/";
           };
         };

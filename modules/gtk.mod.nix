@@ -21,6 +21,12 @@ _: {
     {
       hjem.users.${user.name}.rum.misc.gtk = {
         enable = true;
+        bookmarks = [
+          "file://${user.home}/misc/books Books"
+          "file://${user.home}/Downloads Downloads"
+          "file://${user.home}/dev Development"
+        ];
+
         gtk2Location = ".config/gtk-2.0/gtkrc";
         packages = [
           pkgs.bibata-cursors

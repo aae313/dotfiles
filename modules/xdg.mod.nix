@@ -47,6 +47,13 @@ _: {
       };
 
       hjem.users.${user.name} = {
+        files = {
+          "misc".type = "directory";
+          "misc/books".type = "directory";
+          "Downloads".type = "directory";
+          "dev".type = "directory";
+        };
+
         rum.programs.mpv.enable = true;
 
         xdg.mime-apps.default-applications = associations;

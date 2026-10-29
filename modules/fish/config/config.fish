@@ -14,19 +14,6 @@ if status is-interactive
         printf '\033]1337;SetUserVar=in_editor\007'
     end
 
-    abbr -a cp 'cp -rv'
-    abbr -a mv 'mv -v'
-    abbr -a rm 'rm -rvf'
-    abbr -a mkdir 'mkdir -p'
-    abbr -a j just
-    abbr -a calc numbat --pretty-print=always -e
-    abbr -a py python
-    abbr -a wl wl-copy
-    abbr -a .. 'cd ..'
-    abbr -a ... 'cd ../..'
-    abbr -a .... 'cd ../../..'
-    abbr -a ..... 'cd ../../../..'
-
     if not set -q ZELLIJ; and test "$START_ZELLIJ" = 1
         set -e START_ZELLIJ
         zellij

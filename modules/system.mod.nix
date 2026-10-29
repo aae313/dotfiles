@@ -1,5 +1,5 @@
 _: {
-  flake.nixosModules.logging = {
+  flake.nixosModules.journald = {
     services.journald.settings.Journal = {
       SystemMaxUse = "50M";
       RuntimeMaxUse = "10M";

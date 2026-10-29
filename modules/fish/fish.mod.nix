@@ -27,6 +27,22 @@ in
           fish = {
             enable = true;
             package = null;
+            abbrs = {
+              cp = "cp -rv";
+              mv = "mv -v";
+              rm = "rm -rvf";
+              mkdir = "mkdir -p";
+              j = "just";
+              z = "zmx";
+              calc = "numbat --pretty-print=always -e";
+              py = "python";
+              wl = "wl-copy";
+              ".." = "cd ..";
+              "..." = "cd ../..";
+              "...." = "cd ../../..";
+              "....." = "cd ../../../..";
+            };
+
             config =
               /* fish */ ''
                 set -gx FZF_DEFAULT_OPTS "--multi --highlight-line --cycle --layout=reverse --height=80% \

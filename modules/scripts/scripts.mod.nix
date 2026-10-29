@@ -10,22 +10,22 @@ in
       inherit (lib.filesystem) listFilesRecursive;
 
       inherit (config.local) user;
-      src = ./bin;
-      dir = "${user.flakeDir}/modules/scripts/bin";
+      sourceDir = ./bin;
+      checkoutBinDir = "${user.flakeDir}/modules/scripts/bin";
     in
     {
       hjem.users.${user.name}.files = listToAttrs (
         map (
           path:
           let
-            rel = relativeTo src path;
+            relativePath = relativeTo sourceDir path;
           in
-          nameValuePair ".local/bin/${rel}" {
+          nameValuePair ".local/bin/${relativePath}" {
             type = "symlink";
-            source = "${dir}/${rel}";
+            source = "${checkoutBinDir}/${relativePath}";
             executable = true;
           }
-        ) (listFilesRecursive src)
+        ) (listFilesRecursive sourceDir)
       );
     };
 }

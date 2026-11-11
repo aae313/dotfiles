@@ -21,7 +21,7 @@ repair:
     nix-store --verify --check-contents --repair
 
 curgen:
-    sudo nix-env --list-generations --profile /nix/var/nix/profiles/system
+    nix profile history --profile /nix/var/nix/profiles/system
 
 up:
     nix --extra-experimental-features pipe-operators flake update
@@ -34,8 +34,7 @@ clean:
     sudo nix profile wipe-history --profile /nix/var/nix/profiles/system
 
 gc:
-    sudo nix-collect-garbage
-    nix-collect-garbage
+    nix store gc
 
 gitgc:
     git reflog expire --expire-unreachable=now --all

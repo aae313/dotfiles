@@ -65,6 +65,9 @@ _: {
       };
       swapDevices = [ ];
 
+      programs.compsize.enable = true;
+      programs.btrfs-heatmap.enable = true;
+
       services = {
         fstrim.enable = true;
 

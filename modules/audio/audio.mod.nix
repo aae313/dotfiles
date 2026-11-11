@@ -1,11 +1,13 @@
 _: {
   flake.nixosModules.audio =
-    { ... }:
+    { config, lib, ... }:
     {
       environment.variables = {
         SDL_AUDIODRIVER = "pipewire";
         ALSOFT_DRIVERS = "pipewire";
       };
+
+      environment.systemPackages = lib.lists.singleton config.services.pipewire.package.jack;
 
       services.pipewire = {
         enable = true;
@@ -16,7 +18,6 @@ _: {
         audio.enable = true;
         wireplumber.enable = true;
         pulse.enable = true;
-        jack.enable = true;
       };
     };
 }

@@ -7,7 +7,7 @@ _: {
     {
       networking.networkmanager.enable = true;
 
-      systemd.network.wait-online.enable = false;
+      systemd.services.NetworkManager-wait-online.enable = false;
 
       services.resolved.enable = true;
 
@@ -18,8 +18,8 @@ _: {
           "net.ipv4.icmp_ignore_bogus_error_responses" = 1;
           # Reverse path filtering causes the kernel to do source validation of
           # packets received from all interfaces. This can mitigate IP spoofing.
-          "net.ipv4.conf.default.rp_filter" = 1;
-          "net.ipv4.conf.all.rp_filter" = 1;
+          "net.ipv4.conf.default.rp_filter" = 2;
+          "net.ipv4.conf.all.rp_filter" = 2;
           # Do not accept IP source route packets (we're not a router)
           "net.ipv4.conf.all.accept_source_route" = 0;
           "net.ipv6.conf.all.accept_source_route" = 0;

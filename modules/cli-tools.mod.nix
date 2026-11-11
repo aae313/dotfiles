@@ -20,7 +20,7 @@
         pkgs.lsof
         pkgs.numbat
         pkgs.rsync
-        pkgs.scooter
+        # pkgs.scooter
         pkgs.difftastic
       ];
     };

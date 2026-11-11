@@ -7,7 +7,7 @@ _: {
     {
       hjem.users.${user.name} = {
         packages = [
-          pkgs.anki
+          # pkgs.anki
           pkgs.sioyek
           pkgs.obsidian
           pkgs.pwvucontrol

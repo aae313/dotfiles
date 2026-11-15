@@ -40,7 +40,7 @@ while true; do
             | group_by(.layout.pos_in_scrolling_layout[0])
             | map(group_windows)) as $tiled_groups
         | ($windows
-            | map(select(.layout.tile_pos_in_workspace_view != null))
+            | map(select(.is_floating))
             | sort_by(.layout.tile_pos_in_workspace_view[0], .layout.tile_pos_in_workspace_view[1])
             | map(window_label)) as $floating_windows
         | ($tiled_groups | join(" <span fgcolor=\"#646464\">│</span> ")) as $tiled_text

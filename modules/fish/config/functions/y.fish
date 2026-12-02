@@ -1,8 +1,12 @@
 function y
-    set tmp (mktemp -t "yazi-cwd.XXXXXX")
-    yazi $argv --cwd-file="$tmp"
-    if read -z cwd <"$tmp"; and [ -n "$cwd" ]; and [ "$cwd" != "$PWD" ]
-        builtin cd -- "$cwd"
+    set --local cwd_file (mktemp --tmpdir yazi-cwd.XXXXXX); or return 1
+    yazi $argv --cwd-file="$cwd_file"
+    set --local result $status
+
+    if read --local --null cwd <"$cwd_file"; and test -n "$cwd"; and test "$cwd" != "$PWD"
+        builtin cd -- "$cwd"; or set result 1
     end
-    rm -f -- "$tmp"
+
+    rm --force -- "$cwd_file"
+    return $result
 end

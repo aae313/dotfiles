@@ -16,7 +16,7 @@ function cdi --description "Search directories with fzf and cd into the selected
     end
 
     fd --type directory --hidden --follow --exclude .git . -- "$search_root" \
-        | fzf \
+        | fzf --no-multi \
             --prompt="Directories> " \
             --query=(commandline) \
             --preview="$preview_cmd" \

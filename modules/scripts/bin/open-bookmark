@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 
+import sqlite3
 import subprocess
 import sys
-import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 
@@ -11,9 +12,8 @@ BOOKMARKS_PATH = PROFILE_PATH / "places.sqlite"
 
 
 def load_bookmarks(path):
-    connection = sqlite3.connect(f"file:{path}?mode=ro&immutable=1", uri=True)
-
-    try:
+    uri = f"{path.as_uri()}?mode=ro&immutable=1"
+    with closing(sqlite3.connect(uri, uri=True)) as connection:
         return connection.execute(
             """
             select title, url
@@ -35,17 +35,17 @@ def load_bookmarks(path):
             order by date_added desc
             """
         ).fetchall()
-    finally:
-        connection.close()
 
 
 def choose_bookmark(rows):
-    menu_input = "\n".join(f"{title}\t{url}" for title, url in rows)
+    menu_input = "\n".join(f"{' '.join(title.splitlines())}\t{url}" for title, url in rows)
 
     result = subprocess.run(
         [
             "fuzzel",
             "--dmenu",
+            "--index",
+            "--only-match",
             "--prompt=Open Bookmark: ",
             "--width=80",
             "--lines=24",
@@ -58,12 +58,7 @@ def choose_bookmark(rows):
     if result.returncode != 0:
         return None
 
-    selection = result.stdout.strip()
-
-    if not selection:
-        return None
-
-    return selection.rsplit("\t", 1)[-1]
+    return rows[int(result.stdout)][1]
 
 
 def main():
@@ -76,7 +71,7 @@ def main():
 
     try:
         rows = load_bookmarks(BOOKMARKS_PATH)
-    except Exception as error:
+    except sqlite3.Error as error:
         print(f"open-bookmark: failed to read bookmarks: {error}", file=sys.stderr)
         return 1
 

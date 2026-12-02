@@ -154,16 +154,15 @@ _: {
               u = singleton "undo";
             };
 
-            git = {
-              push = "origin";
-              sign-on-push = true;
-            };
+            git.push = "origin";
 
             merge-tools.mergiraf.program = getExe pkgs.mergiraf;
 
             remotes."*".auto-track-bookmarks = "${user.handle}/*";
 
             revsets = {
+              git-sign-on-push = "~signed() & mine()";
+
               bookmark-advance-to = /* jj-revset */ ''
                 heads(::@ & ~description(exact:"") & (~empty() | merges()))
               '';

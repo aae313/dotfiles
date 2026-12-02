@@ -1,6 +1,7 @@
 #!/bin/sh
 
 mode="code"
+query=""
 lang=""
 
 while [ $# -gt 0 ]; do
@@ -10,15 +11,23 @@ while [ $# -gt 0 ]; do
     shift
     ;;
   -l)
-    lang="+language:$(printf '%s' "$2")"
+    if [ "$#" -lt 2 ]; then
+      printf '%s\n' 'search-github: -l requires a language' >&2
+      exit 1
+    fi
+    lang="language:$2"
     shift 2
     ;;
   *)
-    query="$query $1"
+    query="${query:+$query }$1"
     shift
     ;;
   esac
 done
 
-url="https://github.com/search?q=$(printf '%s' "$query" | sed 's/ /+/g')$lang&type=$mode"
-firefox-nightly "$url"
+if [ -n "$lang" ]; then
+  query="${query:+$query }$lang"
+fi
+
+encoded_query=$(jq --null-input --raw-output --arg query "$query" '$query | @uri') || exit 1
+firefox-nightly "https://github.com/search?q=$encoded_query&type=$mode"

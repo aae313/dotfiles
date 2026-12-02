@@ -8,14 +8,14 @@ sleep="$(command -v sleep)"
 while true; do
   if "$niri" msg --json event-stream | "$jq" --unbuffered --compact-output --null-input '
   def icon:
-      (.app_id // "" | ascii_downcase) as $a
-      | if ($a | test("^foot")) then ""
-      elif ($a | test("^kitty")) then "󰄛"
-      elif ($a | test("neovide")) then ""
-      elif ($a | test("firefox")) then ""
-      elif $a | test("discord|vesktop") then ""
-      elif $a | test("nautilus|files") then ""
-      elif $a | test("mpv|vlc") then ""
+      (.app_id // "" | ascii_downcase) as $app_id
+      | if $app_id | test("^foot") then ""
+      elif $app_id | test("^kitty") then "󰄛"
+      elif $app_id | test("neovide") then ""
+      elif $app_id | test("firefox") then ""
+      elif $app_id | test("discord|vesktop") then ""
+      elif $app_id | test("dolphin|nautilus|files") then ""
+      elif $app_id | test("mpv|vlc") then ""
       else ""
       end;
 
@@ -43,13 +43,9 @@ while true; do
             | map(select(.is_floating))
             | sort_by(.layout.tile_pos_in_workspace_view[0], .layout.tile_pos_in_workspace_view[1])
             | map(window_label)) as $floating_windows
-        | ($tiled_groups | join(" <span fgcolor=\"#646464\">│</span> ")) as $tiled_text
-        | ($floating_windows | join(" ")) as $floating_text
-        | (if $tiled_text != "" and $floating_text != "" then
-            "\($tiled_text) <span fgcolor=\"#646464\">│</span> \($floating_text)"
-          else
-            "\($tiled_text)\($floating_text)"
-          end) as $text
+        | ($tiled_groups + [($floating_windows | join(" "))]
+            | map(select(. != ""))
+            | join(" <span fgcolor=\"#646464\">│</span> ")) as $text
         | {
             "text": $text,
             "class": (if $text == "" then ["empty"] else [] end)
@@ -76,12 +72,8 @@ while true; do
     elif $event.WindowFocusChanged then
       .windows = ((.windows // []) | map(.is_focused = (.id == $event.WindowFocusChanged.id)))
     elif $event.WindowLayoutsChanged then
-      .windows = ((.windows // []) as $windows
-        | $event.WindowLayoutsChanged.changes as $changes
-        | $windows
-        | map(. as $window
-          | (first($changes[]? | select(.[0] == $window.id) | .[1]) // null) as $layout
-          | if $layout then .layout = $layout else . end))
+      INDEX($event.WindowLayoutsChanged.changes[]; .[0]) as $changes
+      | .windows |= map(.layout = ($changes[.id | tostring][1] // .layout))
     else
       .
     end;

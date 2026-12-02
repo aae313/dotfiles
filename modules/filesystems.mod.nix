@@ -3,6 +3,16 @@ _: {
     { lib, ... }:
     let
       inherit (lib.lists) singleton;
+
+      btrfsSubvolume = name: {
+        device = "/dev/disk/by-label/NIXOS";
+        fsType = "btrfs";
+        options = [
+          "noatime"
+          "subvol=${name}"
+          "compress=zstd:1"
+        ];
+      };
     in
     {
       fileSystems = {
@@ -14,45 +24,18 @@ _: {
             "mode=755"
           ];
         };
-        "/persist" = {
+
+        "/persist" = btrfsSubvolume "persist" // {
           neededForBoot = true;
-          device = "/dev/disk/by-label/NIXOS";
-          fsType = "btrfs";
-          options = [
-            "noatime"
-            "subvol=persist"
-            "compress=zstd:1"
-          ];
         };
-        "/home" = {
-          device = "/dev/disk/by-label/NIXOS";
-          fsType = "btrfs";
-          options = [
-            "noatime"
-            "subvol=home"
-            "compress=zstd:1"
-          ];
-        };
-        "/nix" = {
+        "/home" = btrfsSubvolume "home";
+        "/nix" = btrfsSubvolume "nix" // {
           neededForBoot = true;
-          device = "/dev/disk/by-label/NIXOS";
-          fsType = "btrfs";
-          options = [
-            "noatime"
-            "subvol=nix"
-            "compress=zstd:1"
-          ];
         };
-        "/var/log" = {
-          device = "/dev/disk/by-label/NIXOS";
-          fsType = "btrfs";
+        "/var/log" = btrfsSubvolume "log" // {
           neededForBoot = true;
-          options = [
-            "noatime"
-            "subvol=log"
-            "compress=zstd:1"
-          ];
         };
+
         "/boot" = {
           device = "/dev/disk/by-label/BOOT";
           fsType = "vfat";

@@ -20,8 +20,7 @@ boot:
 repair:
     nix-store --verify --check-contents --repair
 
-curgen:
-    nix profile history --profile /nix/var/nix/profiles/system
+alias curgen := history
 
 up:
     nix --extra-experimental-features pipe-operators flake update
@@ -41,4 +40,15 @@ gitgc:
     git gc --prune=now
 
 push:
-    set -l timestamp (date "+%Y-%m-%d %H:%M:%S"); read --prompt-str "Details: " extra; set -l extra (string trim -- "$extra"); set -l message; if test -z "$extra"; set message "$timestamp"; else; set message "$timestamp: $extra"; end; jj describe --message "$message"; and jj bookmark move main --to @; and jj git push --bookmark main
+    #!/usr/bin/env fish
+
+    set -l message (date "+%Y-%m-%d %H:%M:%S")
+    read --prompt-str "Details: " extra
+    set extra (string trim -- "$extra")
+    if test -n "$extra"
+        set message "$message: $extra"
+    end
+
+    jj describe --message "$message"
+    and jj bookmark move main --to @
+    and jj git push --bookmark main

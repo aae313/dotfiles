@@ -65,7 +65,7 @@ pick_file() {
   { : </dev/tty; } 2>/dev/null ||
     die "nv: picking from a directory requires a terminal: $directory"
 
-  selection="$(fd . "$directory" --type f | fzf)" || die "nv: no file selected"
+  selection="$(fd . "$directory" --type f | fzf --no-multi)" || die "nv: no file selected"
   [[ -n "$selection" ]] || die "nv: no file selected"
   printf '%s\n' "$selection"
 }

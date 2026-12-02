@@ -4,11 +4,10 @@ let
 in
 {
   flake.nixosModules.waybar =
-    {
-      config,
-      ...
-    }:
+    { config, lib, ... }:
     let
+      inherit (lib.strings) fileContents replaceString;
+
       inherit (config.local) user;
     in
     {
@@ -20,7 +19,10 @@ in
       hjem.users.${user.name} = {
         files.".local/bin/niri-taskbar".source = ./bin/niri-taskbar;
 
-        xdg.config.files = linkConfigDir ./config "waybar";
+        xdg.config.files = linkConfigDir ./config "waybar" // {
+          "waybar/config.jsonc".text =
+            replaceString "@nixosIcon@" "${./config/nixos.svg}" <| fileContents ./config/config.jsonc;
+        };
       };
     };
 }

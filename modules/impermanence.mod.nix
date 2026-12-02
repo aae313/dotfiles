@@ -3,25 +3,22 @@
   flake.nixosModules.impermanence =
     { lib, ... }:
     let
-      inherit (lib.lists) forEach singleton;
+      inherit (lib.lists) singleton;
     in
     {
       imports = singleton inputs.impermanence.nixosModule;
 
       environment.persistence."/persist" = {
         hideMounts = true;
-        directories =
-          forEach [
-            "nix"
-            "ssh"
-            "NetworkManager/system-connections"
-          ] (x: "/etc/${x}")
-          ++ singleton "/var/cache/ccache"
-          ++ forEach [
-            "nixos"
-            "systemd/coredump"
-            #"fail2ban"
-          ] (x: "/var/lib/${x}");
+        directories = [
+          "/etc/nix"
+          "/etc/ssh"
+          "/etc/NetworkManager/system-connections"
+          "/var/cache/ccache"
+          "/var/lib/nixos"
+          "/var/lib/systemd/coredump"
+        ];
+
         files = singleton "/etc/machine-id";
       };
     };

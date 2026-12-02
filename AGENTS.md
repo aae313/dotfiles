@@ -1,8 +1,8 @@
-# Agent Instructions
+# Version Control
+
+Never use `git`. Instead of `git add`, use `jj file track`.
 
 - Never run real build or compile commands by default, including `nix build`, `just switch`, `just boot`, or similar activation/build tests.
-  - Searching packages, checking options, reading documentation, and evaluating snippets is encouraged.
-  - The restriction applies only to direct compiling, building, or activating.
 - Do not execute any tests unless explicitly instructed.
 - Never edit `flake.lock`.
 
@@ -26,118 +26,54 @@
 
 # Nix Style Rules
 
-## General
-
-- Prefer `lib.lists.singleton` over a single-item list.
-- Always inherit using the full submodule path:
-  ```nix
-  let
-    inherit (lib.lists) head;
-  ```
-  Never:
-  ```nix
-  inherit (lib) head;
-  ```
-  unless the attribute has no submodule path.
+- Prefer `lib.lists.singleton` over a single item list.
+- Always `let inherit (lib.<path>) foo;` with full paths like `lib.lists.head`,
+  never `inherit (lib) foo` unless `foo` has no submodule path.
 - Always use the Dendritic Pattern (flake-parts `*.mod.nix` auto-discovery).
-- Never use `rec`.
-  - If recursion is required, define a custom `fix`.
-- Do not use `builtins.` inside modules.
-- Never use `toString` for paths that need to preserve derivation contexts.
-  - Always write:
-    ```nix
-    "${path}"
-    ```
-
-## Executables
-
-- Prefer:
-  ```nix
-  ${getExe pkgs.something}
-  ```
-  over bare command names in shell aliases.
-- When the executable is used multiple times:
-  ```nix
-  package = getExe pkgs.something;
-  ```
-
-## Module Structure
-
+- Always prefer `${getExe pkgs.something}` over bare command names in shell
+  aliases. Use `package = getExe pkgs.something` when there are multiple usages.
 - Leave an empty line between unrelated options.
-- Order module keys as follows:
-  1. Environment variables
-  2. Aliases
-  3. Packages
-  4. XDG configuration
-  5. Program-specific configuration
-- Never duplicate module-system values in `let` bindings.
-  - If a value is provided through `config.*`, always reference `config.*`.
-  - `let` bindings are only appropriate for:
-    - computed derivations,
-    - helper functions,
-    - `getExe` shortcuts.
-- Prefer destructuring module arguments when it improves clarity:
-  ```nix
-  { home, ... }:
-  ```
-  instead of:
-  ```nix
-  value: value.home
-  ```
-- Prefer setting individual options with `mkIf`:
-  ```nix
-  foo.bar = mkIf condition value;
-  ```
-  instead of:
-  ```nix
-  foo = mkIf condition {
-    bar = value;
-  };
-  ```
+- Module key order: environment variables, aliases, packages, XDG config,
+  program-specific configuration.
+- Never put values in `let` bindings that duplicate module system options. If a
+  value is set through `config.*`, always reference it through `config.*`. `let`
+  bindings for hardcoded values that could be overridden via the module system
+  are forbidden. `let` is fine for computed derivations, helper functions, and
+  `getExe` shortcuts.
+- Prefer destructuring attrset arguments when it improves clarity. Use
+  `{ home, ... }:` instead of `value: value.home` where it makes sense.
+- On Linux, use KDE applications (except Plasma). Dolphin over Thunar, Ark over
+  xfce archive tools, etc.
+- Always put `/* lang */` before multiline code strings, e.g. `/* bash */ ''`.
+- Category/section comments should be uppercase with no period, e.g. `# DOCK`,
+  not `# Dock.`.
+- Prefer setting individual options with `mkIf` over wrapping entire attrsets.
+  Use `foo.bar = mkIf condition value;` not
+  `foo = mkIf condition { bar = value; };` when possible.
+- Never refer to the OS as "macOS" in file names or module names. Always use
+  "darwin". E.g. `darwin-wm.mod.nix`, not `macos-wm.mod.nix`.
+- For inline source code in packages, use `writeText` directly in the `src`
+  attribute rather than a separate `let` binding.
+- If a package is its own concern (e.g. a custom C tool), put the `perSystem`
+  definition in its own `.mod.nix` file separate from the module that uses it.
+- Prefer `<|` (pipe-last) over parentheses when the parenthesized expression is
+  the final argument to a function. E.g. `mkIf condition <| toJSON { ... }`
+  instead of `mkIf condition (toJSON { ... })`. Does not apply when the
+  parenthesized expression is not the last argument (e.g.
+  `callPackage (...) { }`). Does not work with `if`, `let`, or lambda
+  expressions on the RHS — those still need parentheses.
+- In modules that define both `darwinModules` and other module types, put
+  `darwinModules` first.
+- Do not use `builtins.` in modules.
+- Never use `rec` ever. Worst case, define a custom `fix`.
+- Do not use shortform CLI arguments if longform exists in source files. It's
+  only OK for interactive use. (and never when providing scripts to the user)
+- Never use `toString` for paths that need to preserve derivation contexts.
+  Always `"${path}"`.
 
-## Packages
 
-- Inline package definitions should use:
-  ```nix
-  pkgs.callPackage ({ stdenv, writeText }: ...) { }
-  ```
-- For inline source code, use `writeText` directly in the `src` attribute instead of a separate `let` binding.
-- If a package is its own concern (for example, a custom C tool), place its `perSystem` definition in its own `.mod.nix` file rather than the module that consumes it.
-
-## Formatting
-
-- Always prefix multiline code strings with a language annotation:
-  ```nix
-  /* bash */ ''
-    ...
-  ''
-  ```
-- Category comments should be uppercase and have no trailing period:
-  ```nix
-  # DOCK
-  ```
-  not:
-  ```nix
-  # Dock.
-  ```
-
-## Functional Style
-
-- Prefer `<|` (pipe-last) over parentheses when the parenthesized expression is the final argument:
-  ```nix
-  mkIf condition <| toJSON { ... }
-  ```
-  instead of:
-  ```nix
-  mkIf condition (toJSON { ... })
-  ```
-- Do **not** use `<|` when the final argument is:
-  - an `if` expression,
-  - a `let` expression,
-  - a lambda.
-
-## CLI Style
-
-- In source files, never use short-form CLI arguments if a long-form equivalent exists.
-- Short-form flags are acceptable only for interactive use.
-- Never use short-form flags in scripts intended for the user.
+# General Style Rules
+- Avoid overly defensive or fuzzy parsing (`try`, redundant `uniq-by`, fallback
+  checks for impossible states) when strict, spec-correct logic works.
+- Keep helper functions focused on one concern; do consumer-specific
+  sanitization at the call site, not inside a generic query/parser helper.

@@ -9,7 +9,6 @@ _: {
         pkgs.stm32cubemx
         pkgs.gcc-arm-embedded
         pkgs.cmake
-        pkgs.gnumake
         pkgs.ninja
         pkgs.openocd
         pkgs.stlink

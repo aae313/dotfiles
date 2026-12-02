@@ -14,6 +14,7 @@
     {
       hjem.users.${user.name}.packages = [
         inputs.codex-cli-nix.packages.${system}.default
+        inputs.claude-code-nix.packages.${system}.default
       ];
     };
 }

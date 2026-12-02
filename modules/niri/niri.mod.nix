@@ -22,8 +22,7 @@ in
     {
       imports = singleton inputs.niri.nixosModules.niri;
 
-      environment.variables.APP2UNIT_SLICES =
-        "a=app-graphical.slice b=background-graphical.slice s=session-graphical.slice";
+      environment.variables.APP2UNIT_SLICES = "a=app-graphical.slice b=background-graphical.slice s=session-graphical.slice";
 
       nixpkgs.overlays = singleton inputs.niri.overlays.niri;
 

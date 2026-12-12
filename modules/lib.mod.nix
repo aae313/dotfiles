@@ -16,7 +16,7 @@ let
   inherit (lib.filesystem) listFilesRecursive;
   inherit (lib.lists) singleton subtractLists;
   inherit (lib.path) removePrefix;
-  inherit (lib.strings) concatStringsSep;
+  inherit (lib.strings) concatStringsSep fileContents replaceStrings;
 
   # Keys are computed with `lib.path.removePrefix` (string stripping would leak
   # store paths under impure eval).
@@ -47,6 +47,11 @@ in
       };
 
     inherit relativeTo;
+
+    renderTheme =
+      values: file:
+      replaceStrings (lib.lists.map (name: "@${name}@") (attrNames values)) (attrValues values)
+      <| fileContents file;
 
     # Preserve the source directory structure under the XDG config destination.
     linkConfigDir =

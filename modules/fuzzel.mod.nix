@@ -45,7 +45,7 @@ _: {
 
           border = {
             width = 2;
-            radius = 0;
+            radius = config.local.theme.radius;
           };
         };
       };

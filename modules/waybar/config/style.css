@@ -1,7 +1,7 @@
-@define-color color-bg rgba(0, 0, 0, 0.82);
-@define-color color-fg #ffffff;
-@define-color color-tooltip-bg #1e1e1e;
-@define-color color-tooltip-fg #ffffff;
+@define-color color-bg alpha(#@bgMain@, 0.82);
+@define-color color-fg #@fgMain@;
+@define-color color-tooltip-bg #@bgDim@;
+@define-color color-tooltip-fg #@fgMain@;
 
 * {
   font-family: "Inter", "Symbols Nerd Font", sans-serif;
@@ -65,7 +65,7 @@ window#waybar.hidden {
 tooltip {
   background-color: @color-tooltip-bg;
   border: none;
-  border-radius: 20px;
+  border-radius: @radius@px;
 }
 
 tooltip decoration,

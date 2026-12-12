@@ -34,7 +34,7 @@ _: {
           height=110
           padding=10
           border-size=2
-          border-radius=5
+          border-radius=${toString config.local.theme.radius}
           anchor=top-right
           default-timeout=5000
 

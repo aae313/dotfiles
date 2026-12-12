@@ -82,6 +82,20 @@ window-rule {
     min-height 700
 }
 
+window-rule {
+    match app-id="^Tk$" title="^tk #2$"
+
+    open-floating true
+
+    default-column-width {
+        fixed 997
+    }
+
+    default-window-height {
+        fixed 503
+    }
+}
+
 // === Auto-float ===
 window-rule {
     match app-id="(?i)^firefox-nightly$" title="^Picture-in-Picture$"

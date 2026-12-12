@@ -14,10 +14,6 @@ _: {
       inherit (config.local.theme) fonts;
       inherit (config.hjem.users.${user.name}.rum.misc) gtk;
 
-      colloid = pkgs.colloid-gtk-theme.override {
-        themeVariants = singleton "purple";
-        tweaks = singleton "nord";
-      };
     in
     {
       environment.variables = {
@@ -36,7 +32,7 @@ _: {
         gtk2Location = ".config/gtk-2.0/gtkrc";
         packages = [
           pkgs.bibata-cursors
-          colloid
+          pkgs.colloid-gtk-theme
           pkgs.tela-icon-theme
         ];
         settings = {
@@ -45,7 +41,7 @@ _: {
           cursor-theme-size = 24;
           font-name = "${fonts.sans} 11";
           icon-theme-name = "Tela-dracula-dark";
-          theme-name = "Colloid-Purple-Dark-Nord";
+          theme-name = "Colloid-Dark";
         };
       };
 

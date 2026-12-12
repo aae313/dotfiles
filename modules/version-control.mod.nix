@@ -17,6 +17,7 @@ _: {
         packages = [
           pkgs.gh
           pkgs.gitMinimal
+          pkgs.glab
         ];
 
         rum.programs.git = {

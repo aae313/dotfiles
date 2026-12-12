@@ -3,9 +3,14 @@ _: {
     { lib, ... }:
     let
       inherit (lib.options) mkOption;
-      inherit (lib.types) attrsOf str;
+      inherit (lib.types) attrsOf ints str;
     in
     {
+      options.local.theme.radius = mkOption {
+        type = ints.unsigned;
+        default = 8;
+      };
+
       options.local.theme.palette = mkOption {
         type = attrsOf str;
         default = { };

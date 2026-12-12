@@ -11,8 +11,8 @@ def icon:
     end;
 
 def window_label:
-  if .is_focused then "<span fgcolor=\"#2fafff\" weight=\"bold\">\(icon)</span>"
-  else "<span fgcolor=\"#989898\">\(icon)</span>"
+  if .is_focused then "<span fgcolor=\"#@blue@\" weight=\"bold\">\(icon)</span>"
+  else "<span fgcolor=\"#@fgDim@\">\(icon)</span>"
   end;
 
 def group_label:
@@ -31,7 +31,7 @@ def render:
       | group_label) as $floating
   | ($columns + [$floating]
       | map(select(. != ""))
-      | join(" <span fgcolor=\"#646464\">│</span> ")) as $text
+      | join(" <span fgcolor=\"#@border@\">│</span> ")) as $text
   | {text: $text, class: (if $text == "" then ["empty"] else [] end)};
 
 def update($event):

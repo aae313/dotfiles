@@ -14,6 +14,120 @@
       inherit (pkgs.stdenv.hostPlatform) system;
 
       inherit (config.local) user;
+      inherit (config.hjem.users.${user.name}) xdg;
+      inherit (lib.strings) escapeShellArg;
+
+      antigravityDir = "${xdg.config.directory}/antigravity";
+      agy = pkgs.writeShellScriptBin "agy" /* bash */ ''
+        export ANTIGRAVITY_GEMINI_DIR=${escapeShellArg antigravityDir}
+        export ANTIGRAVITY_APP_DATA_DIR="$ANTIGRAVITY_GEMINI_DIR/antigravity-cli"
+        case "''${1-}" in
+          agentapi|multicall|plugin-cli) ;;
+          *) set -- "--gemini_dir=$ANTIGRAVITY_GEMINI_DIR" "$@" ;;
+        esac
+        exec ${getExe pkgs.antigravity-cli} "$@"
+      '';
+
+      instructions = /* markdown */ ''
+        - Prefer Nix 3 commands and Fish-compatible shell examples.
+        - Prefer `jj` for version control.
+        - Prefer `cargo clippy` for checks and `cargo nextest run` for tests when available.
+        - Never search the entire `/nix/store`. Resolve specific store paths from the flake first.
+      '';
+
+      allowedCommands = [
+        "rg"
+        "fd"
+        "cat"
+        "ls"
+        "pwd"
+        "head"
+        "tail"
+        "wc"
+        "file"
+        "stat"
+        "jj bookmark list"
+        "jj config get"
+        "jj config list"
+        "jj config path"
+        "jj diff"
+        "jj evolog"
+        "jj file annotate"
+        "jj file list"
+        "jj file search"
+        "jj file show"
+        "jj git colocation status"
+        "jj git remote list"
+        "jj git root"
+        "jj help"
+        "jj interdiff"
+        "jj log"
+        "jj op diff"
+        "jj op log"
+        "jj op show"
+        "jj operation diff"
+        "jj operation log"
+        "jj operation show"
+        "jj resolve --list"
+        "jj root"
+        "jj show"
+        "jj sparse list"
+        "jj st"
+        "jj status"
+        "jj tag list"
+        "jj util completion"
+        "jj util config-schema"
+        "jj util markdown-help"
+        "jj version"
+        "jj workspace list"
+        "jj workspace root"
+        "gh auth status"
+        "gh cache list"
+        "gh gist list"
+        "gh gist view"
+        "gh issue list"
+        "gh issue status"
+        "gh issue view"
+        "gh label list"
+        "gh pr checks"
+        "gh pr diff"
+        "gh pr list"
+        "gh pr status"
+        "gh pr view"
+        "gh release list"
+        "gh release view"
+        "gh repo list"
+        "gh repo view"
+        "gh ruleset check"
+        "gh ruleset list"
+        "gh ruleset view"
+        "gh run list"
+        "gh run view"
+        "gh search"
+        "gh status"
+        "gh variable get"
+        "gh variable list"
+        "gh workflow list"
+        "gh workflow view"
+      ];
+      askCommands = [
+        "git commit"
+        "git push"
+        "jj file track"
+        "rm"
+      ];
+      deniedCommands = [
+        "find /nix/store"
+        "find /nix/store/"
+      ];
+      readPaths = [
+        "/etc/profiles"
+        "/nix/store"
+        "/run/current-system"
+      ];
+
+      claudeCommand = command: if command == "pwd" then "Bash(pwd)" else "Bash(${command} *)";
+      agyCommand = command: "command(${command})";
     in
     {
       environment.etc."codex/config.toml".text = /* toml */ ''
@@ -22,17 +136,65 @@
       '';
 
       hjem.users.${user.name} = {
+        environment.sessionVariables.AGY_CLI_DISABLE_AUTO_UPDATE = "true";
+
         packages = [
+          agy
           inputs.codex-cli-nix.packages.${system}.default
           inputs.claude-code-nix.packages.${system}.default
         ];
 
-        files.".claude/rules/nixos.md".text = /* markdown */ ''
-          - Prefer Nix 3 commands and Fish-compatible shell examples.
-          - Prefer `jj` for version control.
-          - Prefer `cargo clippy` for checks and `cargo nextest run` for tests when available.
-          - Never search the entire `/nix/store`. Resolve specific store paths from the flake first.
+        xdg.config.files."antigravity/config/rules/nixos.md".text = /* markdown */ ''
+          ---
+          trigger: always_on
+          ---
+          ${instructions}
         '';
+
+        xdg.config.files."antigravity/antigravity-cli/settings.json" = {
+          type = "copy";
+          text = toJSON { } {
+            "$schema" = "https://antigravity.google/schemas/v1/settings.json";
+
+            agentMode = "auto";
+            toolPermission = "always-proceed";
+            allowNonWorkspaceAccess = false;
+
+            altScreenMode = "always";
+            pickerGrouping = "grouped";
+            useTerminalCursor = true;
+            verbosity = "high";
+
+            showFeedbackSurvey = false;
+            showTips = false;
+            useG1Credits = false;
+
+            permissions = {
+              allow = map agyCommand allowedCommands ++ singleton "read_file(*)";
+              ask = map agyCommand [
+                "jj file track"
+                "rm"
+                "sudo"
+                "jj abandon"
+                "jj restore"
+                "jj git push"
+                "gh pr create"
+                "nix build"
+                "just switch"
+                "just boot"
+                "cargo clippy"
+                "cargo nextest"
+              ];
+              deny = map agyCommand deniedCommands ++ [
+                "command(git)"
+                "read_file(${config.users.users.${user.name}.home}/.ssh)"
+                "read_file(${config.users.users.${user.name}.home}/.gnupg)"
+              ];
+            };
+          };
+        };
+
+        files.".claude/rules/nixos.md".text = instructions;
 
         files.".claude/settings.json" = {
           type = "copy";
@@ -68,110 +230,31 @@
             };
 
             permissions = {
-              allow = [
-                "Bash(rg *)"
-                "Bash(fd *)"
-                "Bash(cat *)"
-                "Bash(ls *)"
-                "Bash(pwd)"
-                "Bash(head *)"
-                "Bash(tail *)"
-                "Bash(wc *)"
-                "Bash(file *)"
-                "Bash(stat *)"
-                "Bash(jj bookmark list *)"
-                "Bash(jj config get *)"
-                "Bash(jj config list *)"
-                "Bash(jj config path *)"
-                "Bash(jj diff *)"
-                "Bash(jj evolog *)"
-                "Bash(jj file annotate *)"
-                "Bash(jj file list *)"
-                "Bash(jj file search *)"
-                "Bash(jj file show *)"
-                "Bash(jj git colocation status *)"
-                "Bash(jj git remote list *)"
-                "Bash(jj git root *)"
-                "Bash(jj help *)"
-                "Bash(jj interdiff *)"
-                "Bash(jj log *)"
-                "Bash(jj op diff *)"
-                "Bash(jj op log *)"
-                "Bash(jj op show *)"
-                "Bash(jj operation diff *)"
-                "Bash(jj operation log *)"
-                "Bash(jj operation show *)"
-                "Bash(jj resolve --list *)"
-                "Bash(jj root *)"
-                "Bash(jj show *)"
-                "Bash(jj sparse list *)"
-                "Bash(jj st *)"
-                "Bash(jj status *)"
-                "Bash(jj tag list *)"
-                "Bash(jj util completion *)"
-                "Bash(jj util config-schema *)"
-                "Bash(jj util markdown-help *)"
-                "Bash(jj version *)"
-                "Bash(jj workspace list *)"
-                "Bash(jj workspace root *)"
-                "Bash(gh auth status *)"
-                "Bash(gh cache list *)"
-                "Bash(gh gist list *)"
-                "Bash(gh gist view *)"
-                "Bash(gh issue list *)"
-                "Bash(gh issue status *)"
-                "Bash(gh issue view *)"
-                "Bash(gh label list *)"
-                "Bash(gh pr checks *)"
-                "Bash(gh pr diff *)"
-                "Bash(gh pr list *)"
-                "Bash(gh pr status *)"
-                "Bash(gh pr view *)"
-                "Bash(gh release list *)"
-                "Bash(gh release view *)"
-                "Bash(gh repo list *)"
-                "Bash(gh repo view *)"
-                "Bash(gh ruleset check *)"
-                "Bash(gh ruleset list *)"
-                "Bash(gh ruleset view *)"
-                "Bash(gh run list *)"
-                "Bash(gh run view *)"
-                "Bash(gh search *)"
-                "Bash(gh status *)"
-                "Bash(gh variable get *)"
-                "Bash(gh variable list *)"
-                "Bash(gh workflow list *)"
-                "Bash(gh workflow view *)"
-                "WebFetch(domain:github.com)"
-                "WebFetch(domain:docs.github.com)"
-                "WebFetch(domain:anthropic.com)"
-                "WebFetch(domain:docs.anthropic.com)"
-                "WebFetch(domain:code.claude.com)"
-                "Read(//etc/profiles/**)"
-                "Read(//nix/store/**)"
-                "Read(//run/current-system/**)"
-                "Glob"
-                "Grep"
-                "LSP"
-                "WebSearch"
-                "TaskCreate"
-                "TaskUpdate"
-                "TaskGet"
-                "TaskList"
-                "TaskOutput"
-                "TaskStop"
-              ];
-              ask = [
-                "Bash(git commit *)"
-                "Bash(git push *)"
-                "Bash(jj file track *)"
-                "Bash(rm *)"
-              ];
+              allow =
+                map claudeCommand allowedCommands
+                ++ [
+                  "WebFetch(domain:github.com)"
+                  "WebFetch(domain:docs.github.com)"
+                  "WebFetch(domain:anthropic.com)"
+                  "WebFetch(domain:docs.anthropic.com)"
+                  "WebFetch(domain:code.claude.com)"
+                ]
+                ++ map (path: "Read(/${path}/**)") readPaths
+                ++ [
+                  "Glob"
+                  "Grep"
+                  "LSP"
+                  "WebSearch"
+                  "TaskCreate"
+                  "TaskUpdate"
+                  "TaskGet"
+                  "TaskList"
+                  "TaskOutput"
+                  "TaskStop"
+                ];
+              ask = map claudeCommand askCommands;
               defaultMode = "auto";
-              deny = [
-                "Bash(find /nix/store *)"
-                "Bash(find /nix/store/ *)"
-              ];
+              deny = map claudeCommand deniedCommands;
             };
 
             statusLine = {

@@ -1,13 +1,16 @@
 _: {
   flake.nixosModules.audio =
     { config, lib, ... }:
+    let
+      inherit (lib.lists) singleton;
+    in
     {
       environment.variables = {
         SDL_AUDIODRIVER = "pipewire";
         ALSOFT_DRIVERS = "pipewire";
       };
 
-      environment.systemPackages = lib.lists.singleton config.services.pipewire.package.jack;
+      environment.systemPackages = singleton config.services.pipewire.package.jack;
 
       services.pipewire = {
         enable = true;

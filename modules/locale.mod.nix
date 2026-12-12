@@ -1,36 +1,33 @@
 _: {
   flake.nixosModules.locale =
-    { lib, ... }:
+    { config, lib, ... }:
     let
+      inherit (lib.attrsets) genAttrs;
       inherit (lib.modules) mkDefault;
     in
     {
-      i18n =
-        let
-          defaultLocale = "en_US.UTF-8";
-          de = "de_DE.UTF-8";
-        in
-        {
-          inherit defaultLocale;
-          extraLocaleSettings = {
-            LANG = defaultLocale;
-            LC_COLLATE = defaultLocale;
-            LC_CTYPE = defaultLocale;
-            LC_MESSAGES = defaultLocale;
-
-            LC_ADDRESS = de;
-            LC_IDENTIFICATION = de;
-            LC_MEASUREMENT = de;
-            LC_MONETARY = de;
-            LC_NAME = de;
-            LC_NUMERIC = de;
-            LC_PAPER = de;
-            LC_TELEPHONE = de;
-            LC_TIME = de;
-          };
-        };
+      i18n.defaultLocale = "en_US.UTF-8";
+      i18n.extraLocaleSettings =
+        genAttrs [
+          "LANG"
+          "LC_COLLATE"
+          "LC_CTYPE"
+          "LC_MESSAGES"
+        ] (_: config.i18n.defaultLocale)
+        // genAttrs [
+          "LC_ADDRESS"
+          "LC_IDENTIFICATION"
+          "LC_MEASUREMENT"
+          "LC_MONETARY"
+          "LC_NAME"
+          "LC_NUMERIC"
+          "LC_PAPER"
+          "LC_TELEPHONE"
+          "LC_TIME"
+        ] (_: "de_DE.UTF-8");
 
       time.timeZone = mkDefault "Europe/Berlin";
+
       console.keyMap = "us";
     };
 }

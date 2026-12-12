@@ -9,6 +9,8 @@ _: {
     let
       inherit (config.local) user;
       inherit (lib.meta) getExe;
+
+      difftastic = getExe pkgs.difftastic;
     in
     {
       hjem.users.${user.name} = {
@@ -39,11 +41,11 @@ _: {
             init.defaultBranch = "main";
             push.default = "simple";
             diff = {
-              external = getExe pkgs.difftastic;
+              external = difftastic;
               tool = "difftastic";
             };
             merge.conflictstyle = "zdiff3";
-            "difftool \"difftastic\"".cmd = ''${getExe pkgs.difftastic} "$LOCAL" "$REMOTE"'';
+            "difftool \"difftastic\"".cmd = ''${difftastic} "$LOCAL" "$REMOTE"'';
             difftool.prompt = false;
             pager.difftool = true;
             fetch.fsckObjects = true;
@@ -54,6 +56,7 @@ _: {
         };
       };
     };
+
   flake.nixosModules.jujutsu =
     {
       config,
@@ -65,6 +68,8 @@ _: {
       inherit (config.local) user;
       inherit (lib.lists) singleton;
       inherit (lib.meta) getExe;
+
+      mergiraf = getExe pkgs.mergiraf;
     in
     {
       hjem.users.${user.name} = {
@@ -156,7 +161,7 @@ _: {
 
             git.push = "origin";
 
-            merge-tools.mergiraf.program = getExe pkgs.mergiraf;
+            merge-tools.mergiraf.program = mergiraf;
 
             remotes."*".auto-track-bookmarks = "${user.handle}/*";
 
@@ -181,7 +186,12 @@ _: {
             ui = {
               conflict-marker-style = "snapshot";
               default-command = "log";
-              diff-editor = ":builtin";
+              diff-instructions = false;
+              diff-editor = [
+                (getExe config.programs.neovim.package)
+                "-c"
+                "HunkDiffEditor $left $right $output"
+              ];
               diff-formatter = [
                 (getExe pkgs.difftastic)
                 "--color"
@@ -189,7 +199,7 @@ _: {
                 "$left"
                 "$right"
               ];
-              merge-editor = getExe pkgs.mergiraf;
+              merge-editor = mergiraf;
 
               graph.style = "square";
             };

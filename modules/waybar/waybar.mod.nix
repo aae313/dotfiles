@@ -4,7 +4,12 @@ let
 in
 {
   flake.nixosModules.waybar =
-    { config, lib, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
     let
       inherit (lib.strings) fileContents replaceString;
 
@@ -13,8 +18,11 @@ in
     {
       programs.waybar.enable = true;
 
-      systemd.user.services.waybar.path =
-        config.environment.systemPackages ++ config.users.users.${user.name}.packages;
+      systemd.user.services.waybar.path = [
+        config.programs.niri.package
+        pkgs.bash
+        pkgs.jq
+      ];
 
       hjem.users.${user.name} = {
         files.".local/bin/niri-taskbar".source = ./bin/niri-taskbar;

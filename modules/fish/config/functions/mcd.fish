@@ -1,4 +1,4 @@
-function mcd --argument dir
-    mkdir -p -- $dir
-    and cd -- $dir
+function mcd --argument-names dir
+    mkdir --parents -- "$dir"
+    and cd -- "$dir"
 end

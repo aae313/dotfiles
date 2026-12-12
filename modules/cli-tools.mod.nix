@@ -11,7 +11,10 @@
       programs.ydotool.enable = true;
       hjem.users.${user.name}.packages = [
         inputs.hunk.packages.${system}.hunk
+        pkgs.bandwhich
         pkgs.btop
+        pkgs.dua
+        pkgs.dust
         pkgs.hexyl
         pkgs.perf
         pkgs.hyperfine
@@ -20,7 +23,7 @@
         pkgs.lsof
         pkgs.numbat
         pkgs.rsync
-        # pkgs.scooter
+        pkgs.scooter
         pkgs.difftastic
       ];
     };

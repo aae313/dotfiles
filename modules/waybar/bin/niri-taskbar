@@ -1,94 +1,11 @@
-#!/run/current-system/sw/bin/bash
+#!/usr/bin/env bash
 set -euo pipefail
 
-niri="$(command -v niri)"
-jq="$(command -v jq)"
-sleep="$(command -v sleep)"
+filter="${XDG_CONFIG_HOME:-$HOME/.config}/waybar/niri-taskbar.jq"
 
+# Reconnect after a compositor restart, including a clean end of the stream.
 while true; do
-  if "$niri" msg --json event-stream | "$jq" --unbuffered --compact-output --null-input '
-  def icon:
-      (.app_id // "" | ascii_downcase) as $app_id
-      | if $app_id | test("^foot") then ""
-      elif $app_id | test("^kitty") then "󰄛"
-      elif $app_id | test("neovide") then ""
-      elif $app_id | test("firefox") then ""
-      elif $app_id | test("discord|vesktop") then ""
-      elif $app_id | test("dolphin|nautilus|files") then ""
-      elif $app_id | test("mpv|vlc") then ""
-      else ""
-      end;
-
-  def window_label:
-    icon as $icon
-    | if .is_focused then "<span fgcolor=\"#2fafff\" weight=\"bold\">\($icon)</span>"
-      else "<span fgcolor=\"#989898\">\($icon)</span>"
-      end;
-
-  def group_windows:
-    map(window_label) | join(" ");
-
-  def render:
-    (.workspaces // [] | map(select(.is_focused)) | first | .id) as $workspace_id
-    | if $workspace_id == null then
-        {"text": "", "class": ["empty"]}
-      else
-        (.windows // [] | map(select(.workspace_id == $workspace_id))) as $windows
-        | ($windows
-            | map(select(.layout.pos_in_scrolling_layout != null))
-            | sort_by(.layout.pos_in_scrolling_layout[0], .layout.pos_in_scrolling_layout[1])
-            | group_by(.layout.pos_in_scrolling_layout[0])
-            | map(group_windows)) as $tiled_groups
-        | ($windows
-            | map(select(.is_floating))
-            | sort_by(.layout.tile_pos_in_workspace_view[0], .layout.tile_pos_in_workspace_view[1])
-            | map(window_label)) as $floating_windows
-        | ($tiled_groups + [($floating_windows | join(" "))]
-            | map(select(. != ""))
-            | join(" <span fgcolor=\"#646464\">│</span> ")) as $text
-        | {
-            "text": $text,
-            "class": (if $text == "" then ["empty"] else [] end)
-          }
-      end;
-
-  def update($event):
-    if $event.WorkspacesChanged then
-      .workspaces = $event.WorkspacesChanged.workspaces
-    elif $event.WorkspaceActivated then
-      if $event.WorkspaceActivated.focused then
-        .workspaces = ((.workspaces // []) | map(.is_focused = (.id == $event.WorkspaceActivated.id)))
-      else
-        .
-      end
-    elif $event.WindowsChanged then
-      .windows = $event.WindowsChanged.windows
-    elif $event.WindowOpenedOrChanged then
-      $event.WindowOpenedOrChanged.window as $window
-      | .windows = (((.windows // [])
-          | map(select(.id != $window.id) | if $window.is_focused then .is_focused = false else . end)) + [$window])
-    elif $event.WindowClosed then
-      .windows = ((.windows // []) | map(select(.id != $event.WindowClosed.id)))
-    elif $event.WindowFocusChanged then
-      .windows = ((.windows // []) | map(.is_focused = (.id == $event.WindowFocusChanged.id)))
-    elif $event.WindowLayoutsChanged then
-      INDEX($event.WindowLayoutsChanged.changes[]; .[0]) as $changes
-      | .windows |= map(.layout = ($changes[.id | tostring][1] // .layout))
-    else
-      .
-    end;
-
-  foreach inputs as $event (
-    {"workspaces": [], "windows": [], "last_render": null, "emit": null};
-    update($event)
-      | (render) as $rendered
-      | .emit = (if $rendered == .last_render then null else $rendered end)
-      | .last_render = $rendered;
-    .emit // empty
-  )
-  '; then
-    exit 0
-  fi
-
-  "$sleep" 1
+  jq --unbuffered --compact-output --null-input --from-file "$filter" \
+    < <(niri msg --json event-stream)
+  sleep 1
 done

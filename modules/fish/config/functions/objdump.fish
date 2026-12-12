@@ -1,3 +1,7 @@
-function objdump --wraps llvm-objdump --description 'Alias for llvm-objdump'
-    command llvm-objdump $argv
+function objdump --wraps llvm-objdump --description 'Prefer llvm-objdump when available'
+    if command --query llvm-objdump
+        command llvm-objdump $argv
+    else
+        command objdump $argv
+    end
 end

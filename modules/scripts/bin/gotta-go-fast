@@ -7,16 +7,16 @@ import subprocess
 from pathlib import Path
 
 
-def copy_template(src: Path, dest: Path, copy_nix: bool) -> None:
-    ignore = None if copy_nix else shutil.ignore_patterns("flake.nix", "flake.lock")
-    shutil.copytree(src, dest, ignore=ignore)
-    print(f"Successfully copied {src} to {dest}")
+def copy_template(template: Path, destination: Path, *, include_nix: bool) -> None:
+    ignore = None if include_nix else shutil.ignore_patterns("flake.nix", "flake.lock")
+    shutil.copytree(template, destination, ignore=ignore)
+    print(f"Successfully copied {template} to {destination}")
 
 
-def initialize_git_repo(dest: Path) -> None:
-    subprocess.run(["git", "init"], cwd=dest, check=True)
-    subprocess.run(["git", "add", "."], cwd=dest, check=True)
-    print(f"Initialized a new git repository in {dest}")
+def initialize_git_repo(destination: Path) -> None:
+    subprocess.run(["git", "init"], cwd=destination, check=True)
+    subprocess.run(["git", "add", "."], cwd=destination, check=True)
+    print(f"Initialized a new git repository in {destination}")
 
 
 def main() -> None:
@@ -25,7 +25,6 @@ def main() -> None:
     )
     parser.add_argument(
         "language",
-        type=str,
         help="The programming language of the template.",
     )
     parser.add_argument(
@@ -45,19 +44,25 @@ def main() -> None:
     )
 
     args = parser.parse_args()
-    templates_root = Path(os.getenv("DEV_TEMPLATES_DIR", Path.home() / "misc/dev-templates"))
-    src_path = templates_root / args.language
+    templates_root = Path(
+        os.environ.get("DEV_TEMPLATES_DIR") or Path.home() / "misc/dev-templates"
+    )
+    template = templates_root / args.language
+    destination = args.destination
 
-    if not src_path.is_dir():
+    if not template.is_dir():
         parser.exit(1, f"No template found for {args.language}\n")
 
-    if args.destination.exists():
-        parser.exit(1, f"The destination directory {args.destination} already exists.\n")
+    if destination.exists():
+        parser.exit(1, f"The destination directory {destination} already exists.\n")
+
+    if destination.resolve().is_relative_to(template.resolve()):
+        parser.exit(1, f"The destination must be outside the template {template}.\n")
 
     try:
-        copy_template(src_path, args.destination, args.nix)
+        copy_template(template, destination, include_nix=args.nix)
         if not args.nogit:
-            initialize_git_repo(args.destination)
+            initialize_git_repo(destination)
     except (OSError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"Failed to create project: {error}\n")
 

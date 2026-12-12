@@ -1,14 +1,9 @@
 function jj_commit
-    set -l timestamp (date '+%Y-%m-%d %H:%M')
-    set -l extra
-    read --prompt-str "Details: " extra
+    set --local message (date '+%Y-%m-%d %H:%M')
+    read --local --prompt-str "Details: " extra; or return 1
     set extra (string trim -- "$extra")
-    set -l message
-
-    if test -z "$extra"
-        set message "$timestamp"
-    else
-        set message "$timestamp: $extra"
+    if test -n "$extra"
+        set message "$message: $extra"
     end
 
     jj --no-pager commit --message "$message"

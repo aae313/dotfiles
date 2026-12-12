@@ -41,7 +41,7 @@ binds {
         spawn "nirius" "scratchpad-show-all"
     }
     // === Windows ===
-    Mod+Shift+Q {
+    Mod+Shift+Q repeat=false {
         close-window
     }
     Mod+O repeat=false {

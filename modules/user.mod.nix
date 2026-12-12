@@ -22,12 +22,12 @@ _: {
 
         home = mkOption {
           type = str;
-          default = "/home/${config.local.user.name}";
+          default = "/home/${user.name}";
         };
 
         flakeDir = mkOption {
           type = str;
-          default = "${config.local.user.home}/nixos";
+          default = "${user.home}/nixos";
         };
 
         email = mkOption {
@@ -44,6 +44,7 @@ _: {
       config.users = {
         mutableUsers = false;
         users.${user.name} = {
+          inherit (user) home;
           isNormalUser = true;
           hashedPasswordFile = "/persist/passwd";
           shell = pkgs.fish;

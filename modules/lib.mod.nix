@@ -9,18 +9,18 @@ let
   inherit (lib.attrsets)
     attrNames
     attrValues
-    listToAttrs
+    genAttrs'
     nameValuePair
     removeAttrs
     ;
   inherit (lib.filesystem) listFilesRecursive;
-  inherit (lib.lists) subtractLists;
+  inherit (lib.lists) singleton subtractLists;
   inherit (lib.path) removePrefix;
   inherit (lib.strings) concatStringsSep;
 
   # Keys are computed with `lib.path.removePrefix` (string stripping would leak
   # store paths under impure eval).
-  relativeTo = root: path: lib.strings.removePrefix "./" (removePrefix root path);
+  relativeTo = root: path: lib.strings.removePrefix "./" <| removePrefix root path;
 in
 {
   flake.lib = {
@@ -32,33 +32,27 @@ in
         extraModules ? [ ],
       }:
       let
-        unknownModules = subtractLists (attrNames config.flake.nixosModules) excludeModules;
+        inherit (config.flake) nixosModules;
+        unknownModules = subtractLists (attrNames nixosModules) excludeModules;
+        hostModule = { pkgs, ... }: {
+          networking.hostName = hostName;
+          boot.kernelPackages = kernelPackages pkgs;
+        };
       in
       assert assertMsg (unknownModules == [ ])
         "mkHost ${hostName}: excludeModules names unknown modules: ${concatStringsSep " " unknownModules}";
       inputs.nixpkgs.lib.nixosSystem {
         modules =
-          attrValues (removeAttrs config.flake.nixosModules excludeModules)
-          ++ [
-            { networking.hostName = hostName; }
-            ({ pkgs, ... }: { boot.kernelPackages = kernelPackages pkgs; })
-          ]
-          ++ extraModules;
+          attrValues (removeAttrs nixosModules excludeModules) ++ singleton hostModule ++ extraModules;
       };
 
     inherit relativeTo;
 
-    # Shared linker so a config subtree living next to its module can be
-    # adopted without enumerating each file:
-    # <src>/** -> xdg.config.files, keyed under <dest>/. `src` is a path
-    # literal supplied by the caller, so it resolves to that module's own
-    # directory.
+    # Preserve the source directory structure under the XDG config destination.
     linkConfigDir =
       src: dest:
-      listToAttrs (
-        map (path: nameValuePair "${dest}/${relativeTo src path}" { source = path; }) (
-          listFilesRecursive src
-        )
+      genAttrs' (listFilesRecursive src) (
+        path: nameValuePair "${dest}/${relativeTo src path}" { source = path; }
       );
   };
 }

@@ -11,21 +11,18 @@ _: {
 
       inherit (config.local) user;
 
-      copyFileContents = pkgs.callPackage (
-        { fetchFromGitHub, yaziPlugins }:
-        yaziPlugins.mkYaziPlugin {
-          pname = "copy-file-contents.yazi";
-          version = "71545f4";
-          src = "${
-            fetchFromGitHub {
-              owner = "AnirudhG07";
-              repo = "plugins-yazi";
-              rev = "71545f4";
-              hash = "sha256-JsQJg/SfXLQ/JIpl2YsfzdGpS1ZeWIACJwWTpHaVH3w=";
-            }
-          }/copy-file-contents.yazi";
-        }
-      ) { };
+      copyFileContents = pkgs.yaziPlugins.mkYaziPlugin {
+        pname = "copy-file-contents.yazi";
+        version = "71545f4";
+        src = "${
+          pkgs.fetchFromGitHub {
+            owner = "AnirudhG07";
+            repo = "plugins-yazi";
+            rev = "71545f4";
+            hash = "sha256-JsQJg/SfXLQ/JIpl2YsfzdGpS1ZeWIACJwWTpHaVH3w=";
+          }
+        }/copy-file-contents.yazi";
+      };
     in
     {
       hjem.users.${user.name} = {

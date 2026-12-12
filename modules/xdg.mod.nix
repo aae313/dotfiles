@@ -7,32 +7,26 @@ _: {
       ...
     }:
     let
+      inherit (lib.attrsets) genAttrs;
       inherit (lib.lists) singleton;
 
       inherit (config.local) user;
 
-      browser = singleton "firefox-nightly.desktop";
-
-      associations = {
-        "text/html" = browser;
-        "x-scheme-handler/http" = browser;
-        "x-scheme-handler/https" = browser;
-        "x-scheme-handler/ftp" = browser;
-        "x-scheme-handler/about" = browser;
-        "x-scheme-handler/unknown" = browser;
-        "application/x-extension-htm" = browser;
-        "application/x-extension-html" = browser;
-        "application/x-extension-shtml" = browser;
-        "application/xhtml+xml" = browser;
-        "application/x-extension-xhtml" = browser;
-        "application/x-extension-xht" = browser;
-        "audio/*" = singleton "mpv.desktop";
-        "video/*" = singleton "mpv.desktop";
-        "image/*" = singleton "imv.desktop";
-        "text/*" = singleton "nv.desktop";
-        "application/json" = browser;
-        "inode/directory" = singleton "yazi.desktop";
-      };
+      browserTypes = [
+        "application/json"
+        "application/xhtml+xml"
+        "application/x-extension-htm"
+        "application/x-extension-html"
+        "application/x-extension-shtml"
+        "application/x-extension-xht"
+        "application/x-extension-xhtml"
+        "text/html"
+        "x-scheme-handler/about"
+        "x-scheme-handler/ftp"
+        "x-scheme-handler/http"
+        "x-scheme-handler/https"
+        "x-scheme-handler/unknown"
+      ];
     in
     {
       environment.systemPackages = [
@@ -54,9 +48,15 @@ _: {
           "dev".type = "directory";
         };
 
-        rum.programs.mpv.enable = true;
-
-        xdg.mime-apps.default-applications = associations;
+        xdg.mime-apps.default-applications =
+          genAttrs browserTypes (_: singleton "firefox-nightly.desktop")
+          // {
+            "audio/*" = singleton "mpv.desktop";
+            "video/*" = singleton "mpv.desktop";
+            "image/*" = singleton "imv.desktop";
+            "text/*" = singleton "nv.desktop";
+            "inode/directory" = singleton "yazi.desktop";
+          };
 
         xdg.config.files = {
           "user-dirs.conf".text = /* conf */ ''
@@ -80,6 +80,8 @@ _: {
             kitty.desktop
           '';
         };
+
+        rum.programs.mpv.enable = true;
       };
     };
 }

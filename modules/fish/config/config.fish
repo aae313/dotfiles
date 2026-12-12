@@ -1,21 +1,14 @@
 if status is-interactive
-
     fish_config theme choose modus
 
-    set -g fish_greeting
-    set -g fish_key_bindings fish_vi_key_bindings
+    set --global fish_greeting
+    set --global fish_key_bindings fish_vi_key_bindings
     fish_vi_key_bindings
     fish_user_key_bindings
 
-    # Self-heal the kitty in_editor var: a rendered prompt proves nvim is not
-    # in the foreground, so a crashed nvim cannot leave the lock maps stuck.
-    # Must live here, not in functions/: event handlers are never autoloaded.
+    # Clear Kitty's editor flag even if Neovim crashed. Fish event handlers
+    # must be loaded at startup.
     function __clear_in_editor --on-event fish_prompt
         printf '\033]1337;SetUserVar=in_editor\007'
-    end
-
-    if not set -q ZELLIJ; and test "$START_ZELLIJ" = 1
-        set -e START_ZELLIJ
-        zellij
     end
 end

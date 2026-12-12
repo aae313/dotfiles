@@ -1,12 +1,12 @@
-function restore -a file
-    if test -z "$file"
+function restore --argument-names filename
+    if test -z "$filename"
         echo "restore: missing file" >&2
         return 1
     end
-    set original (string replace -r '\.bak$' '' -- "$file")
-    if test "$original" = "$file"
-        echo "restore: not a .bak file: $file" >&2
+    if test "$(path extension -- "$filename")" != .bak
+        echo "restore: not a .bak file: $filename" >&2
         return 1
     end
-    mv -n -- "$file" "$original"
+    set --local original (path change-extension --null-out -- '' "$filename" | string split0)
+    mv --no-clobber --no-target-directory -- "$filename" "$original"
 end

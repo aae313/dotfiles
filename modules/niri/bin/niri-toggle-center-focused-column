@@ -9,42 +9,31 @@ if [[ ! -f "$appearance_file" ]]; then
   exit 1
 fi
 
-setting_pattern='^[[:space:]]*center-focused-column[[:space:]]+"(never|always)"[[:space:]]*$'
-matches="$(grep --extended-regexp --count "$setting_pattern" "$appearance_file" || true)"
+tmp="$(mktemp "${appearance_file}.XXXXXX")"
+trap 'rm --force -- "$tmp"' EXIT
 
-if [[ "$matches" -ne 1 ]]; then
-  printf 'niri-toggle-center-focused-column: expected exactly one supported center-focused-column setting in %s, found %s\n' "$appearance_file" "$matches" >&2
-  exit 1
-fi
-
-current="$(
-  sed --quiet --regexp-extended "s/$setting_pattern/\\1/p" "$appearance_file"
+# Keep the original file intact unless exactly one setting can be toggled.
+next_value="$(
+  awk --assign output="$tmp" '
+    $1 == "center-focused-column" {
+      matches++
+      if (NF == 2 && $2 ~ /^"(never|always)"$/) {
+        next_value = ($2 == "\"never\"" ? "always" : "never")
+        sub(/"(never|always)"/, "\"" next_value "\"")
+      }
+    }
+    { print > output }
+    END {
+      if (matches != 1 || !next_value) {
+        print "Expected one center-focused-column setting with value never or always in " FILENAME > "/dev/stderr"
+        exit 1
+      }
+      print next_value
+    }
+  ' "$appearance_file"
 )"
 
-case "$current" in
-  never)
-    next_value=always
-    ;;
-  always)
-    next_value=never
-    ;;
-  *)
-    printf 'niri-toggle-center-focused-column: unsupported value: %s\n' "$current" >&2
-    exit 1
-    ;;
-esac
-
-tmp="$(mktemp "${appearance_file}.XXXXXX")"
-trap 'rm -f "$tmp"' EXIT
-
-awk -v current="$current" -v next_value="$next_value" '
-  /^[[:space:]]*center-focused-column[[:space:]]+"(never|always)"[[:space:]]*$/ {
-    sub("\"" current "\"", "\"" next_value "\"")
-  }
-  { print }
-' "$appearance_file" > "$tmp"
-
-mv "$tmp" "$appearance_file"
+mv -- "$tmp" "$appearance_file"
 trap - EXIT
 
 niri msg action load-config-file

@@ -13,6 +13,7 @@ layout {
     default-column-width {
         proportion 0.5
     }
+
     focus-ring {
         width 3
         active-color "#8839ef"
@@ -21,7 +22,7 @@ layout {
         active-gradient from="#8839ef" to="#8839ef" angle=45
         inactive-gradient from="#7287fd" to="#acb0be" angle=45 relative-to="workspace-view"
         urgent-gradient from="#df8e1d" to="#fe640b" angle=45
-            }
+    }
 
     border {
         off
@@ -33,6 +34,7 @@ layout {
         inactive-gradient from="#7287fd" to="#acb0be" angle=45 relative-to="workspace-view"
         urgent-gradient from="#df8e1d" to="#fe640b" angle=45
     }
+
     tab-indicator {
         on
         // hide-when-single-tab
@@ -57,8 +59,7 @@ layout {
         gradient from="#fe640b" to="#8839ef" angle=45 relative-to="workspace-view"
     }
 
-
-        shadow {
+    shadow {
         off
         softness 30
         spread 5

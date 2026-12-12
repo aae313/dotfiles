@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-BOOK_DIR="$HOME/misc/books"
-cd "$BOOK_DIR" || exit 1
+cd "$HOME/misc/books" || exit 1
 
-selection=$(fd --type f --extension pdf --extension epub | fuzzel --dmenu --prompt='Open Book: ' --width=80 --lines=24)
+selection=$(
+  fd --type file --extension pdf --extension epub --print0 |
+    fuzzel --dmenu0 --prompt='Open Book: ' --width=80 --lines=24
+)
 
-if [ -n "$selection" ]; then
+if [[ -n "$selection" ]]; then
   sioyek "$selection" &
 fi

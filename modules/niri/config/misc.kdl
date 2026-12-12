@@ -29,12 +29,12 @@ animations {
 recent-windows {
     open-delay-ms 500
     binds {
-    Mod+Tab {
+        Mod+Tab {
             next-window scope="workspace"
-    }
-    Mod+Shift+Tab {
+        }
+        Mod+Shift+Tab {
             previous-window scope="workspace"
-    }
+        }
     }
 
     highlight {
@@ -45,4 +45,4 @@ recent-windows {
     }
 }
 
-spawn-sh-at-startup "app2unit -t service niriusd"
+spawn-at-startup "app2unit" "-t" "service" "niriusd"

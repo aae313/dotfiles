@@ -12,6 +12,7 @@ _: {
 
       inherit (config.local) user;
       inherit (config.local.theme) fonts;
+      inherit (config.hjem.users.${user.name}.rum.misc) gtk;
 
       colloid = pkgs.colloid-gtk-theme.override {
         themeVariants = singleton "purple";
@@ -19,6 +20,11 @@ _: {
       };
     in
     {
+      environment.variables = {
+        XCURSOR_THEME = gtk.settings.cursor-theme-name;
+        XCURSOR_SIZE = toString gtk.settings.cursor-theme-size;
+      };
+
       hjem.users.${user.name}.rum.misc.gtk = {
         enable = true;
         bookmarks = [
@@ -43,29 +49,20 @@ _: {
         };
       };
 
-      environment.variables = {
-        XCURSOR_THEME = "Bibata-Modern-Classic";
-        XCURSOR_SIZE = "24";
-      };
-
       programs.dconf = {
         enable = true;
-        profiles.user.databases = [
-          {
-            settings = {
-              "org/gnome/desktop/interface" = {
-                color-scheme = "prefer-dark";
-                font-name = "${fonts.sans} 11";
-                document-font-name = "${fonts.sans} 11";
-                monospace-font-name = "${fonts.mono} 12";
-                cursor-theme = "Bibata-Modern-Classic";
-                cursor-size = mkInt32 24;
-                gtk-theme = "Colloid-Purple-Dark-Nord";
-                icon-theme = "Tela-dracula-dark";
-              };
-            };
-          }
-        ];
+        profiles.user.databases = singleton {
+          settings."org/gnome/desktop/interface" = {
+            inherit (gtk.settings) font-name;
+            color-scheme = "prefer-dark";
+            document-font-name = gtk.settings.font-name;
+            monospace-font-name = "${fonts.mono} 12";
+            cursor-theme = gtk.settings.cursor-theme-name;
+            cursor-size = mkInt32 gtk.settings.cursor-theme-size;
+            gtk-theme = gtk.settings.theme-name;
+            icon-theme = gtk.settings.icon-theme-name;
+          };
+        };
       };
     };
 }

@@ -1,16 +1,17 @@
 function git_check
-    if not command git rev-parse --is-inside-work-tree >/dev/null 2>&1
+    set --local root (command git rev-parse --show-toplevel 2>/dev/null)
+    or begin
         echo "git_check: not inside a Git repo" >&2
         return 1
     end
 
-    echo "Repo: "(basename (command git rev-parse --show-toplevel))
-    echo "Path: "(command git rev-parse --show-toplevel)
+    echo "Repo: "(path basename -- "$root")
+    echo "Path: $root"
     echo "Branch: "(command git branch --show-current)
 
     echo
     echo "Remotes:"
-    command git remote -v
+    command git remote --verbose
 
     echo
     echo "Status:"

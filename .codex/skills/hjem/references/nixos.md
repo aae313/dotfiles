@@ -26,13 +26,11 @@ inputs.hjem = {
 Import the NixOS module once:
 
 ```nix
-modules = [
-  inputs.hjem.nixosModules.default
-];
+modules = lib.lists.singleton inputs.hjem.nixosModules.default;
 ```
 
-Do not update `flake.lock` unless the user authorizes the input change and lock
-update.
+Check for an existing import first. `nixosModules.hjem` and
+`nixosModules.default` refer to the same module.
 
 ## User model
 
@@ -52,8 +50,7 @@ Prefer the compact form:
 ```nix
 {
   hjem.users.alice = {
-    files.".profile".text = "source \"$HOME/.nix-profile/etc/profile.d/nix.sh\"";
-    packages = [pkgs.jq];
+    packages = lib.lists.singleton pkgs.jq;
   };
 }
 ```
@@ -97,8 +94,8 @@ Configure MIME associations through:
 ```nix
 hjem.users.alice.xdg.mime-apps = {
   default-applications."text/html" = "firefox.desktop";
-  added-associations."text/html" = ["firefox.desktop"];
-  removed-associations."text/xml" = ["legacy.desktop"];
+  added-associations."text/html" = lib.lists.singleton "firefox.desktop";
+  removed-associations."text/xml" = lib.lists.singleton "legacy.desktop";
 };
 ```
 
@@ -113,7 +110,8 @@ Every file entry supports:
 - `type`: One of `symlink`, `copy`, `delete`, `directory`, or `modify`;
   defaults to `symlink`.
 - `target`: A path relative to the collection's base. Absolute targets are
-  rejected.
+  rejected. The key supplies the default. Evaluating `target` returns the
+  resolved absolute path.
 - `clobber`: Replace an existing unmanaged target; inherits the user and global
   defaults, which are `false` by default.
 - `executable`: Make a file created through `text` executable.
@@ -187,25 +185,28 @@ Configure session variables as strings, integers, paths, null values, or lists:
 ```nix
 hjem.users.alice.environment.sessionVariables = {
   EDITOR = "nvim";
-  PATH = ["/home/alice/.local/bin"];
+  PAGER = "less";
 };
 ```
 
 List values are joined with colons. Hjem writes a read-only POSIX shell script
 to `environment.loadEnv`; it does not source the script. Reference that option
-from the user's shell or graphical-session initialization.
+from a POSIX-compatible startup hook inherited by the intended processes.
+Running the script in a child shell leaves the parent environment unchanged.
 
 ## Linkers and activation
 
-The default `hjem.linker` is `smfh`. Hjem builds one versioned manifest per
+The pinned default for `hjem.linker` is `config.hjem.cli.package`.
+A different non-null package such as `pkgs.smfh` selects an external linker.
+Hjem builds one versioned manifest per
 enabled user and NixOS activates changes through systemd services. This mode
 supports all file types and removes stale managed links by comparing the new
 manifest with the previously activated manifest.
 
 Setting `hjem.linker = null` selects the Linux-only systemd-tmpfiles fallback.
-That fallback handles symlink-style entries and does not provide the full
-manifest operation set. Keep the default unless the user has a specific reason
-to accept those limitations.
+It emits user tmpfiles symlink rules for enabled entries with a source,
+including copies. Entries without sources are skipped. Inspect
+`config.systemd.user.tmpfiles.users.<username>.rules` in this mode.
 
 `hjem.clobberByDefault` controls the global default, `clobberFiles` overrides it
 per user, and an entry's `clobber` overrides both. Prefer the entry-level option
@@ -217,14 +218,18 @@ Honor the target repository's command policy first. Use narrow, read-only
 evaluation when allowed:
 
 ```sh
-nix eval --json '.#nixosConfigurations.HOST.config.hjem.users.USER.files'
-nix eval --raw '.#nixosConfigurations.HOST.config.hjem.users.USER.environment.loadEnv'
+nix eval --no-write-lock-file --raw '.#nixosConfigurations.HOST.config.hjem.users.USER.xdg.config.files."jj/config.toml".target'
+nix eval --no-write-lock-file --json '.#nixosConfigurations.HOST.config.hjem.users.USER.xdg.config.files."jj/config.toml".clobber'
 ```
 
-Replace `HOST` and `USER` with actual attribute names. Quote installables that
-contain shell-significant characters.
+Replace `HOST`, `USER`, and the example key with actual names. Keep the inner
+quotes around dotted file keys. Avoid serializing the entire files collection
+as JSON because entries can contain generator functions.
 
-Inspect activation without changing state:
+For manifest activation on the running host, inspect the units below.
+Use the effective account name for `USER`. If linking succeeded, check
+`hjem-reload@USER.service` and `hjem-update-state@USER.service` for failures
+before assuming the saved state in `/var/lib/hjem/manifest-USER.json` is current.
 
 ```sh
 systemctl status hjem.target
@@ -252,5 +257,5 @@ flake check, or lock update without authorization.
   and remove sources from `delete`, `directory`, and `modify`.
 - **Variables absent at runtime:** Source `environment.loadEnv` in the relevant
   shell or session startup.
-- **Advanced type ignored with `linker = null`:** Restore the default manifest
+- **Unexpected symlink or skipped entry with `linker = null`:** Restore the default manifest
   linker or express the requirement outside Hjem's fallback.

@@ -22,6 +22,7 @@
       };
 
       environment.systemPackages = singleton pkgs.neovide;
+
       hjem.users.${user.name} = {
         rum.programs.neovide = {
           enable = true;
@@ -39,7 +40,7 @@
             font = {
               normal = [
                 fonts.mono
-                "Noto Color Emoji"
+                fonts.emoji
               ];
               size = 12;
             };

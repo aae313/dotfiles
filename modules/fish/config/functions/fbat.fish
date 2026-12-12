@@ -4,21 +4,20 @@ function fbat
         return 1
     end
 
-    set -l files (command fd --type f --color=never -- $argv)
-    set -l file_count (count $files)
+    set --local files (command fd --type file --print0 -- $argv | string split0)
 
-    if test $file_count -eq 0
+    if not set --query files[1]
         echo "fbat: no matching files" >&2
         return 1
     end
 
-    if test $file_count -eq 1
+    if not set --query files[2]
         command bat -- $files[1]
         return $status
     end
 
-    set -l file (printf '%s\n' $files | command fzf --exit-0 --preview 'bat --style=numbers --color=always -- {}')
-    test -n "$file"; or return
-
-    command bat -- $file
+    set --local selections (string join0 -- $files \
+        | command fzf --read0 --print0 --exit-0 --preview 'bat --style=numbers --color=always -- {}' \
+        | string split0)
+    set --query selections[1]; and command bat -- $selections
 end

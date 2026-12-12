@@ -12,6 +12,7 @@ _: {
       inherit (lib.meta) getExe;
 
       inherit (config.local) user;
+      inherit (config.hjem.users.${user.name}) xdg;
     in
     {
       environment = {
@@ -23,10 +24,10 @@ _: {
 
         sessionVariables = {
           SHELL = getExe pkgs.fish;
-          XDG_CONFIG_HOME = "${user.home}/.config";
-          XDG_CACHE_HOME = "${user.home}/.cache";
-          XDG_DATA_HOME = "${user.home}/.local/share";
-          XDG_STATE_HOME = "${user.home}/.local/state";
+          XDG_CONFIG_HOME = xdg.config.directory;
+          XDG_CACHE_HOME = xdg.cache.directory;
+          XDG_DATA_HOME = xdg.data.directory;
+          XDG_STATE_HOME = xdg.state.directory;
 
           EDITOR = "nvim";
           VISUAL = "nvim";
@@ -34,10 +35,10 @@ _: {
         };
 
         variables = {
-          CARGO_HOME = "${user.home}/.local/share/cargo";
-          RUSTUP_HOME = "${user.home}/.local/share/rustup";
-          NPM_CONFIG_INIT_MODULE = "${user.home}/.config/npm/config/npm-init.js";
-          NPM_CONFIG_CACHE = "${user.home}/.cache/npm";
+          CARGO_HOME = "${xdg.data.directory}/cargo";
+          RUSTUP_HOME = "${xdg.data.directory}/rustup";
+          NPM_CONFIG_INIT_MODULE = "${xdg.config.directory}/npm/config/npm-init.js";
+          NPM_CONFIG_CACHE = "${xdg.cache.directory}/npm";
           NPM_CONFIG_TMP = "$XDG_RUNTIME_DIR/npm";
         };
       };

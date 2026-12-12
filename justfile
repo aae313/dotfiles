@@ -1,13 +1,13 @@
-set shell := ["fish", "-c"]
+set shell := ["fish", "--command"]
 
 switch:
     #!/usr/bin/env fish
 
-    set -l log (mktemp)
-    trap "rm -f $log" EXIT
+    set --local log (mktemp); or exit 1
+    trap "rm --force -- $(string escape -- "$log")" EXIT
 
     nh os switch 2>&1 | tee "$log"
-    set -l code $pipestatus[1]
+    set --local code $pipestatus[1]
 
     if test "$code" -ne 0
         bat --paging never --plain "$log"
@@ -42,8 +42,8 @@ gitgc:
 push:
     #!/usr/bin/env fish
 
-    set -l message (date "+%Y-%m-%d %H:%M:%S")
-    read --prompt-str "Details: " extra
+    set --local message (date "+%Y-%m-%d %H:%M:%S")
+    read --local --prompt-str "Details: " extra; or exit 1
     set extra (string trim -- "$extra")
     if test -n "$extra"
         set message "$message: $extra"

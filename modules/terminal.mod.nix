@@ -8,7 +8,7 @@ _: {
     }:
     let
       inherit (lib.attrsets) attrNames mapAttrsToList;
-      inherit (lib.lists) map subtractLists;
+      inherit (lib.lists) map;
       inherit (lib.meta) getExe;
 
       inherit (config.local) user;
@@ -17,7 +17,8 @@ _: {
       activeBackground = "#${palette.bgMain}";
       inactiveBackground = "#${palette.bgMainTinted}";
 
-      inactiveBgWatcher = pkgs.writeText "kitty-inactive-bg.py" /* python */ ''
+      kittyWatcher = pkgs.writeText "kitty-watcher.py" /* python */ ''
+        import re
         from typing import Any
 
         from kitty.boss import Boss
@@ -35,6 +36,14 @@ _: {
 
         def on_focus_change(boss: Boss, window: Window, data: dict[str, Any]) -> None:
             set_background(boss, window, data["focused"])
+
+        def on_cmd_startstop(boss: Boss, window: Window, data: dict[str, Any]) -> None:
+            if data["is_start"]:
+                match = re.match(r"\s*(?:\S+/)?(claude|codex)(?:\s|$)", data["cmdline"])
+                if match:
+                    window.set_user_var("agent_cli", match[1])
+            elif "agent_cli" in window.user_vars:
+                window.set_user_var("agent_cli", None)
       '';
 
       kittySettings = {
@@ -70,11 +79,11 @@ _: {
         tab_bar_edge = "top";
         tab_bar_style = "slant";
         update_check_interval = "0";
-        watcher = "${inactiveBgWatcher}";
+        watcher = "${kittyWatcher}";
         wayland_enable_ime = "no";
       };
 
-      kittyMappings = {
+      globalMappings = {
         "alt+1" = "goto_tab 1";
         "alt+2" = "goto_tab 2";
         "alt+3" = "goto_tab 3";
@@ -86,80 +95,59 @@ _: {
         "alt+9" = "goto_tab -1";
         "alt+[" = "previous_window";
         "alt+]" = "next_window";
-        "alt+enter" = "launch --location=vsplit --cwd=current";
-        "alt+shift+q" = "close_window_with_confirmation ignore-shell";
-        "alt+space" = "toggle_layout stack";
-        "alt+t" = "command_palette";
-        "alt+tab" = "next_tab";
         "alt+w" = "next_window";
         "ctrl++" = "change_font_size all +1.0";
         "ctrl+-" = "change_font_size all -1.0";
-        "ctrl+/" = "search_scrollback";
         "ctrl+0" = "change_font_size all 0";
+        "ctrl+;" = "command_palette";
         "ctrl+alt+[" = "move_tab_backward";
         "ctrl+alt+]" = "move_tab_forward";
         "ctrl+alt+b" = "detach_window new-tab";
-        "ctrl+alt+e" = "kitten hints --type linenum";
-        "ctrl+alt+f" = "kitten hints --type path --program -";
-        "ctrl+alt+g" = "show_last_visited_command_output";
         "ctrl+alt+j" = "layout_action decrease_num_full_size_windows";
         "ctrl+alt+k" = "layout_action increase_num_full_size_windows";
         "ctrl+alt+m" = "layout_action mirror toggle";
         "ctrl+alt+o" = "detach_window ask";
-        "ctrl+alt+shift+f" = "kitten choose-files";
         "ctrl+alt+shift+o" = "detach_tab ask";
         "ctrl+alt+w" = "layout_action bias 50 62 70";
-        "ctrl+alt+y" = "copy_last_command_output";
         "ctrl+enter" = "launch --type=tab --cwd=current";
         "ctrl+equal" = "change_font_size all +1.0";
+        "ctrl+shift+c" = "copy_to_clipboard";
+        "ctrl+shift+v" = "paste_from_clipboard";
+      };
+
+      # Neovim sets in_editor so these shortcuts can be passed through with no_op.
+      nonEditorMappings = {
+        "alt+enter" = "launch --location=vsplit --cwd=current";
+        "alt+shift+q" = "close_window_with_confirmation ignore-shell";
+        "alt+space" = "toggle_layout stack";
+        "alt+tab" = "next_tab";
+        "ctrl+/" = "search_scrollback";
+        "ctrl+alt+e" = "kitten hints --type linenum";
+        "ctrl+alt+f" = "kitten hints --type path --program -";
+        "ctrl+alt+g" = "show_last_visited_command_output";
+        "ctrl+alt+shift+f" = "kitten choose-files";
+        "ctrl+alt+y" = "copy_last_command_output";
         "ctrl+s" = "show_scrollback";
         "ctrl+shift+-" = "show_last_command_output";
-        "ctrl+shift+c" = "copy_to_clipboard";
         "ctrl+shift+g" = "show_last_command_output";
         "ctrl+shift+p" = "command_palette";
-        "ctrl+shift+v" = "paste_from_clipboard";
         "ctrl+shift+x" = "scroll_to_prompt 1";
         "ctrl+shift+z" = "scroll_to_prompt -1";
       };
 
-      editorPassthroughKeys = [
-        "alt+w"
-        "alt+["
-        "alt+]"
-        "alt+t"
-        "ctrl++"
-        "ctrl+-"
-        "ctrl+0"
-        "ctrl+alt+["
-        "ctrl+alt+]"
-        "ctrl+alt+b"
-        "ctrl+alt+j"
-        "ctrl+alt+k"
-        "ctrl+alt+m"
-        "ctrl+alt+o"
-        "ctrl+alt+shift+o"
-        "ctrl+alt+w"
+      kittyMaps = mapAttrsToList (key: action: "${key} ${action}") (globalMappings // nonEditorMappings);
+      passThrough = condition: map (key: "--when-focus-on var:${condition} ${key} no_op");
+      editorOverrides = passThrough "in_editor" <| attrNames nonEditorMappings;
+      claudeOverrides = passThrough "agent_cli=claude" [
         "ctrl+enter"
-        "ctrl+equal"
+        "ctrl+s"
+        "ctrl+shift+-"
         "ctrl+shift+c"
-        "ctrl+shift+v"
-        "alt+1"
-        "alt+2"
-        "alt+3"
-        "alt+4"
-        "alt+5"
-        "alt+6"
-        "alt+7"
-        "alt+8"
-        "alt+9"
       ];
-
-      kittyMaps = mapAttrsToList (key: action: "${key} ${action}") kittyMappings;
-
-      # no_op under a focus condition forwards the key to the program instead
-      # of running the kitty action; nvim sets the in_editor var itself.
-      editorLockedKeys = subtractLists editorPassthroughKeys <| attrNames kittyMappings;
-      editorLockMaps = map (key: "--when-focus-on var:in_editor ${key} no_op") editorLockedKeys;
+      codexOverrides = passThrough "agent_cli=codex" [
+        "ctrl+/"
+        "ctrl+s"
+      ];
 
       kittyColors = {
         background = activeBackground;
@@ -208,7 +196,7 @@ _: {
           // kittyColors
           // {
             clear_all_shortcuts = "yes";
-            map = kittyMaps ++ editorLockMaps;
+            map = kittyMaps ++ editorOverrides ++ claudeOverrides ++ codexOverrides;
           };
       };
     };

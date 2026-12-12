@@ -45,7 +45,6 @@ window-rule {
 window-rule {
     match app-id=r#"^org\.mozilla\.firefox\.webapp-.*$"#
 
-    open-on-workspace "stash"
     open-focused false
     open-floating true
 
@@ -96,7 +95,7 @@ window-rule {
 window-rule {
     match is-window-cast-target=true
 
-    border {
+    focus-ring {
         active-gradient from="#f38ba8" to="#fab387" angle=45
         inactive-gradient from="#fab38790" to="#f5c2e790" angle=135
     }

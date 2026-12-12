@@ -7,7 +7,7 @@ _: {
       ...
     }:
     let
-      inherit (lib.lists) singleton;
+      inherit (lib.lists) map singleton;
 
       inherit (config.local) user;
       inherit (config.local.theme) palette;

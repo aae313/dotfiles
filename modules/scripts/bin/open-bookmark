@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 
+import os
 import sqlite3
 import subprocess
 import sys
@@ -7,11 +8,12 @@ from contextlib import closing
 from pathlib import Path
 
 
-PROFILE_PATH = Path.home() / ".config/mozilla/firefox/hey"
-BOOKMARKS_PATH = PROFILE_PATH / "places.sqlite"
+CONFIG_HOME = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+PROFILE_DIR = CONFIG_HOME / "mozilla/firefox/hey"
+BOOKMARKS_DB = PROFILE_DIR / "places.sqlite"
 
 
-def load_bookmarks(path):
+def load_bookmarks(path: Path) -> list[tuple[str, str]]:
     uri = f"{path.as_uri()}?mode=ro&immutable=1"
     with closing(sqlite3.connect(uri, uri=True)) as connection:
         return connection.execute(
@@ -19,17 +21,17 @@ def load_bookmarks(path):
             select title, url
             from (
               select
-                coalesce(nullif(b.title, ''), p.title, p.url) as title,
+                coalesce(nullif(b.title, ''), nullif(p.title, ''), p.url) as title,
                 p.url as url,
                 b.dateAdded as date_added,
                 row_number() over (
                   partition by p.url
-                  order by b.dateAdded desc
+                  order by b.dateAdded desc, b.id desc
                 ) as url_rank
               from moz_bookmarks b
               join moz_places p on p.id = b.fk
               where b.type = 1
-                and p.url like 'http%'
+                and (p.url like 'https://%' or p.url like 'http://%')
             )
             where url_rank = 1
             order by date_added desc
@@ -37,8 +39,10 @@ def load_bookmarks(path):
         ).fetchall()
 
 
-def choose_bookmark(rows):
-    menu_input = "\n".join(f"{' '.join(title.splitlines())}\t{url}" for title, url in rows)
+def choose_bookmark(bookmarks: list[tuple[str, str]]) -> str | None:
+    menu_input = "\n".join(
+        f"{' '.join(title.splitlines())}\t{url}" for title, url in bookmarks
+    )
 
     result = subprocess.run(
         [
@@ -58,36 +62,33 @@ def choose_bookmark(rows):
     if result.returncode != 0:
         return None
 
-    return rows[int(result.stdout)][1]
+    return bookmarks[int(result.stdout)][1]
 
 
-def main():
-    if not BOOKMARKS_PATH.exists():
+def main() -> int:
+    if not BOOKMARKS_DB.is_file():
         print(
-            f"open-bookmark: missing Firefox bookmarks database: {BOOKMARKS_PATH}",
+            f"open-bookmark: missing Firefox bookmarks database: {BOOKMARKS_DB}",
             file=sys.stderr,
         )
         return 1
 
     try:
-        rows = load_bookmarks(BOOKMARKS_PATH)
+        bookmarks = load_bookmarks(BOOKMARKS_DB)
     except sqlite3.Error as error:
         print(f"open-bookmark: failed to read bookmarks: {error}", file=sys.stderr)
         return 1
 
-    if not rows:
+    if not bookmarks:
         print("open-bookmark: no bookmarks found", file=sys.stderr)
         return 1
 
-    url = choose_bookmark(rows)
-
-    if not url:
-        return 0
-
     try:
-        subprocess.Popen(["firefox-nightly", "-profile", str(PROFILE_PATH), url])
-    except FileNotFoundError:
-        print("open-bookmark: firefox-nightly executable not found", file=sys.stderr)
+        url = choose_bookmark(bookmarks)
+        if url is not None:
+            subprocess.Popen(["firefox-nightly", "-profile", PROFILE_DIR, url])
+    except OSError as error:
+        print(f"open-bookmark: {error}", file=sys.stderr)
         return 1
 
     return 0

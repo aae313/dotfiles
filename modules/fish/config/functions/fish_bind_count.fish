@@ -3,21 +3,19 @@ function fish_bind_count
     or return 1
     if test -n "$_flag_help"
         echo "Helper function to track count modifier with modal key bindings"
-        echo "Usage: $0 [-h] [-z] [DIGITS ...]"
+        echo "Usage: fish_bind_count [--help] [--zero] [--read] [DIGITS ...]"
         return
     end
-    if test -n "$_flag_zero" || not string match -rq '[1-9]\d*' "$fish_bind_count"
-        set -g fish_bind_count 0
+    if set --query _flag_zero; or not set --query fish_bind_count
+        set --global fish_bind_count 0
     end
-    # Iterate over given digits
     for arg in $argv
-        for digit in (string split '' "$arg")
-            set -g fish_bind_count $(math "$fish_bind_count" \* 10 \+ "$digit")
-        end
+        string match --quiet --regex '^[0-9]+$' -- "$arg"; or return 1
+        set --global fish_bind_count (string replace --regex '^0+(?=[0-9])' '' -- "$fish_bind_count$arg")
     end
-    if test -n "$_flag_read"
-        set -l count "$fish_bind_count"
-        set -g fish_bind_count 0
+    if set --query _flag_read
+        set --local count "$fish_bind_count"
+        set --global fish_bind_count 0
         if test "$count" = 0
             echo 1
             return 1

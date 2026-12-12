@@ -4,7 +4,8 @@ function xrg
         return 1
     end
 
-    set -f file (command rg --files-with-matches -- $argv | command fzf --exit-0 --preview 'bat --style=numbers --color=always {}')
-    test -n "$file"; or return
-    nv $file
+    set --local selections (command rg --files-with-matches --null -- $argv \
+        | command fzf --read0 --print0 --exit-0 --preview 'bat --style=numbers --color=always -- {}' \
+        | string split0)
+    set --query selections[1]; and nv $selections
 end

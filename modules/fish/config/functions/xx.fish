@@ -1,8 +1,8 @@
 function xx --description 'Select files and open them with nv'
     argparse 'e=' -- $argv; or return
 
-    set -l target $argv[1]
-    set -q target[1]; or set target .
+    set --local target $argv[1]
+    set --query target[1]; or set target .
 
     if test -f "$target"
         nv "$target"
@@ -12,11 +12,11 @@ function xx --description 'Select files and open them with nv'
         return 1
     end
 
-    set -l fd_args . "$target" --type file
-    set -q _flag_e; and set -a fd_args --extension "$_flag_e"
+    set --local fd_args --type file --print0
+    set --query _flag_e; and set --append fd_args --extension "$_flag_e"
 
-    set -l selections (command fd $fd_args | command fzf --multi)
-    test (count $selections) -gt 0; or return 1
-
-    nv $selections
+    set --local selections (command fd $fd_args -- . "$target" \
+        | command fzf --multi --read0 --print0 \
+        | string split0)
+    set --query selections[1]; and nv $selections
 end

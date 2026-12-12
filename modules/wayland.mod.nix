@@ -15,14 +15,19 @@ _: {
         XDG_SESSION_TYPE = "wayland";
         NIXOS_OZONE_WL = "1";
         _JAVA_AWT_WM_NONREPARENTING = "1";
-        GTK2_RC_FILES = "${user.home}/.config/gtk-2.0/gtkrc";
-        NIXOS_XDG_OPEN_USE_PORTAL = "1";
+        GTK2_RC_FILES = config.hjem.users.${user.name}.environment.sessionVariables.GTK2_RC_FILES;
       };
     };
 
   flake.nixosModules.wayland-tools =
-    { config, pkgs, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
     let
+      inherit (lib.lists) singleton;
       inherit (config.local) user;
     in
     {
@@ -33,6 +38,17 @@ _: {
         pkgs.grim
         pkgs.slurp
         pkgs.satty
+        (pkgs.kooha.overrideAttrs (prev: {
+          # The MP4 profile needs h264parse.
+          buildInputs = prev.buildInputs ++ singleton pkgs.gst_all_1.gst-plugins-bad;
+        }))
       ];
+
+      programs.dconf.profiles.user.databases = singleton {
+        settings."io/github/seadve/Kooha" = {
+          capture-mode = "selection";
+          profile-id = "mp4";
+        };
+      };
     };
 }

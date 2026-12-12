@@ -11,15 +11,13 @@ _: {
 
       inherit (config.local) user;
 
-      column = kind: style: numeric_search: nonnumeric_search: align: {
-        inherit
-          kind
-          style
-          numeric_search
-          nonnumeric_search
-          align
-          ;
+      column = kind: style: {
+        inherit kind style;
+        align = "Left";
+        numeric_search = false;
+        nonnumeric_search = false;
       };
+      separator = column "Separator" "White|BrightBlack";
     in
     {
       hjem.users.${user.name} = {
@@ -29,16 +27,16 @@ _: {
           generator = pkgs.writers.writeTOML "procs-config.toml";
           value = {
             columns = [
-              (column "Pid" "BrightYellow|Yellow" true false "Left")
-              (column "User" "BrightGreen|Green" false true "Left")
-              (column "Separator" "White|BrightBlack" false false "Left")
-              (column "Tty" "BrightWhite|Black" false false "Left")
-              (column "UsageCpu" "ByPercentage" false false "Right")
-              (column "UsageMem" "ByPercentage" false false "Right")
-              (column "CpuTime" "BrightCyan|Cyan" false false "Left")
-              (column "MultiSlot" "ByUnit" false false "Right")
-              (column "Separator" "White|BrightBlack" false false "Left")
-              (column "Command" "BrightWhite|Black" false true "Left")
+              (column "Pid" "BrightYellow|Yellow" // { numeric_search = true; })
+              (column "User" "BrightGreen|Green" // { nonnumeric_search = true; })
+              separator
+              (column "Tty" "BrightWhite|Black")
+              (column "UsageCpu" "ByPercentage" // { align = "Right"; })
+              (column "UsageMem" "ByPercentage" // { align = "Right"; })
+              (column "CpuTime" "BrightCyan|Cyan")
+              (column "MultiSlot" "ByUnit" // { align = "Right"; })
+              separator
+              (column "Command" "BrightWhite|Black" // { nonnumeric_search = true; })
             ];
 
             style = {

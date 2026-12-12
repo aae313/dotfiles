@@ -4,20 +4,14 @@ function clip
         return 1
     end
 
-    set -f files
-    for f in $argv
-        if test -f "$f"
-            set --append files "$f"
-        end
-    end
-
-    if test (count $files) -eq 0
+    set --local files (path filter --type file --null-out -- $argv | string split0)
+    if not set --query files[1]
         echo "clip: no regular files" >&2
         return 1
     end
 
-    for f in $files
-        echo "== file: "(realpath -- "$f")" =="
-        command cat -- "$f"
+    for file in $files
+        printf '== file: %s ==\n' (realpath --zero -- "$file" | string split0)
+        command cat -- "$file"
     end | wl-copy
 end

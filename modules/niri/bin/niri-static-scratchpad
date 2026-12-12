@@ -11,55 +11,38 @@ desktop_file="$2"
 if [[ "$desktop_file" == \~/* ]]; then
   desktop_file="$HOME/${desktop_file#\~/}"
 fi
-app_id_regex="^$(printf '%s' "$app_id" | sed 's/[][\\.^$*+?{}()|]/\\&/g')$"
 
 window_id_for_app() {
-  niri msg --json windows | jq --exit-status --raw-output --arg app_id "$app_id" \
+  niri msg --json windows | jq --raw-output --arg app_id "$app_id" \
     'first(.[] | select(.app_id == $app_id) | .id)'
 }
 
-focused_window_id() {
-  niri msg --json focused-window | jq --exit-status --raw-output '.id'
-}
-
-is_scratchpad_window() {
-  local window_id="$1"
-
-  nirius list-scratchpad \
-    | awk -v window_id="$window_id" '
-        $0 ~ ("^id: " window_id ",") { found = 1 }
-        END { exit !found }
-      '
-}
-
-spawn_window() {
+window_id="$(window_id_for_app)"
+if [[ -z "$window_id" ]]; then
   dex "$desktop_file" >/dev/null 2>&1 &
 
   for _ in {1..100}; do
-    if window_id_for_app; then
-      return 0
-    fi
+    window_id="$(window_id_for_app)"
+    [[ -n "$window_id" ]] && break
     sleep 0.1
   done
 
-  return 1
-}
-
-window_id="$(window_id_for_app || true)"
-if [[ -z "$window_id" ]]; then
-  window_id="$(spawn_window)" || {
+  if [[ -z "$window_id" ]]; then
     printf 'niri-static-scratchpad: no window appeared for app-id: %s\n' "$app_id" >&2
     exit 1
-  }
+  fi
 fi
 
-if is_scratchpad_window "$window_id"; then
-  if [[ "$(focused_window_id || true)" == "$window_id" ]]; then
+scratchpad="$(nirius list-scratchpad)"
+if grep --quiet "^id: $window_id," <<<"$scratchpad"; then
+  focused_id="$(niri msg --json focused-window | jq --raw-output '.id // empty')"
+  if [[ "$focused_id" == "$window_id" ]]; then
     exec nirius scratchpad-show
   fi
-
-  exec nirius scratchpad-show --id "$window_id"
+else
+  # scratchpad-toggle accepts an app-id regex, while scratchpad-show accepts an ID.
+  app_id_regex="^$(printf '%s' "$app_id" | sed 's/[][\\.^$*+?{}()|]/\\&/g')$"
+  nirius scratchpad-toggle --app-id "$app_id_regex"
 fi
 
-nirius scratchpad-toggle --app-id "$app_id_regex"
 exec nirius scratchpad-show --id "$window_id"

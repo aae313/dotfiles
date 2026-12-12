@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 set -euo pipefail
-shopt -s inherit_errexit
 
 # nv — single-instance Neovide launcher. Forwards paths to the Neovim server
 # on a fixed socket when one is alive, otherwise starts Neovide listening on
@@ -9,11 +8,6 @@ shopt -s inherit_errexit
 die() {
   printf '%s\n' "$*" >&2
   exit 1
-}
-
-socket_path() {
-  [[ -n "${XDG_RUNTIME_DIR:-}" ]] || return 1
-  printf '%s\n' "$XDG_RUNTIME_DIR/nvim.sock"
 }
 
 server_alive() {
@@ -42,46 +36,31 @@ wait_for_server() {
   die "nv: neovide did not start a server at: $socket"
 }
 
-expand_path() {
-  local path="$1"
+resolve_path() {
+  local target="$1"
+  local -n resolved="$2"
 
   # Callers may forward unexpanded tildes, which realpath would treat as
   # literal file names.
-  if [[ "$path" == "~" ]]; then
-    path="$HOME"
-  elif [[ "$path" == \~/* ]]; then
-    path="$HOME/${path#\~/}"
+  if [[ "$target" == "~" ]]; then
+    target="$HOME"
+  elif [[ "$target" == \~/* ]]; then
+    target="$HOME/${target#\~/}"
   fi
 
-  realpath --canonicalize-missing -- "$path"
-}
+  # NUL-delimited reads preserve trailing newlines in filenames.
+  IFS= read -r -d '' resolved < <(realpath --zero --canonicalize-missing -- "$target")
+  [[ -d "$resolved" ]] || return 0
 
-pick_file() {
-  local directory="$1"
-  local selection
-
-  # fzf interacts through /dev/tty; stdout is the capture pipe here, so a
-  # [[ -t 1 ]] test would misfire.
+  # fzf interacts through /dev/tty even when stdout is a pipe.
   { : </dev/tty; } 2>/dev/null ||
-    die "nv: picking from a directory requires a terminal: $directory"
+    die "nv: picking from a directory requires a terminal: $resolved"
 
-  selection="$(fd . "$directory" --type f | fzf --no-multi)" || die "nv: no file selected"
-  [[ -n "$selection" ]] || die "nv: no file selected"
-  printf '%s\n' "$selection"
-}
-
-resolve_path() {
-  local target="$1"
-  local path
-
-  path="$(expand_path "$target")"
-
-  if [[ -d "$path" ]]; then
-    path="$(pick_file "$path")"
-    path="$(expand_path "$path")"
-  fi
-
-  printf '%s\n' "$path"
+  local selection
+  IFS= read -r -d '' selection < <(
+    fd --type file --print0 -- . "$resolved" | fzf --no-multi --read0 --print0
+  ) || die "nv: no file selected"
+  IFS= read -r -d '' resolved < <(realpath --zero --canonicalize-missing -- "$selection")
 }
 
 focus_neovide() {
@@ -101,7 +80,7 @@ open_with_new_server() {
   local socket="$1"
   shift
 
-  rm --force "$socket"
+  rm --force -- "$socket"
   # Close the lock fd for the spawn chain: long-lived descendants (e.g.
   # wl-copy spawned by nvim's clipboard provider) inherit it and would hold
   # the flock long after nv and neovide exit.
@@ -116,29 +95,28 @@ open_remote() {
   local output
   output="$(timeout 5 nvim --server "$socket" --remote "$@" </dev/null 2>&1)" ||
     die "nv: remote open failed: $output"
-  focus_neovide
 }
 
 main() {
-  local socket
-
-  if ! socket="$(socket_path)"; then
+  if [[ -z "${XDG_RUNTIME_DIR:-}" ]]; then
     exec nvim "$@"
   fi
 
+  local socket="$XDG_RUNTIME_DIR/nvim.sock"
+  # Pick before taking the lock so an open fzf cannot block other nv calls.
+  if (($# == 0)) && server_alive "$socket"; then
+    set -- "$PWD"
+  fi
+
   local paths=()
-  local argument
+  local argument path
   for argument in "$@"; do
     if [[ "$argument" == [-+]* ]]; then
       die "nv: only file and directory paths are accepted: $argument"
     fi
-    paths+=("$(resolve_path "$argument")")
+    resolve_path "$argument" path
+    paths+=("$path")
   done
-
-  # Pick before taking the lock so an open fzf cannot block other nv calls.
-  if (($# == 0)) && server_alive "$socket"; then
-    paths=("$(resolve_path "$PWD")")
-  fi
 
   local lock_fd
   exec {lock_fd}>"$socket.lock"
@@ -146,16 +124,12 @@ main() {
     die "nv: timed out waiting for the nv lock: $socket.lock"
 
   if server_alive "$socket"; then
-    if ((${#paths[@]} == 0)); then
-      focus_neovide
-      return
+    if ((${#paths[@]} > 0)); then
+      open_remote "$socket" "${paths[@]}"
     fi
-
-    open_remote "$socket" "${paths[@]}"
-    return
+  else
+    open_with_new_server "$socket" "${paths[@]}"
   fi
-
-  open_with_new_server "$socket" "${paths[@]}"
   focus_neovide
 }
 

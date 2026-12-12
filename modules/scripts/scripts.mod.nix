@@ -6,7 +6,7 @@ in
   flake.nixosModules.scripts =
     { config, lib, ... }:
     let
-      inherit (lib.attrsets) listToAttrs nameValuePair;
+      inherit (lib.attrsets) genAttrs' nameValuePair;
       inherit (lib.filesystem) listFilesRecursive;
 
       inherit (config.local) user;
@@ -14,18 +14,17 @@ in
       checkoutBinDir = "${user.flakeDir}/modules/scripts/bin";
     in
     {
-      hjem.users.${user.name}.files = listToAttrs (
-        map (
-          path:
-          let
-            relativePath = relativeTo sourceDir path;
-          in
-          nameValuePair ".local/bin/${relativePath}" {
-            type = "symlink";
-            source = "${checkoutBinDir}/${relativePath}";
-            executable = true;
-          }
-        ) (listFilesRecursive sourceDir)
+      # Link the checkout so edits take effect without activating a generation.
+      hjem.users.${user.name}.files = genAttrs' (listFilesRecursive sourceDir) (
+        path:
+        let
+          relativePath = relativeTo sourceDir path;
+        in
+        nameValuePair ".local/bin/${relativePath}" {
+          type = "symlink";
+          source = "${checkoutBinDir}/${relativePath}";
+          executable = true;
+        }
       );
     };
 }

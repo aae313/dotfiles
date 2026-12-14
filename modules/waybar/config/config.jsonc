@@ -12,6 +12,8 @@
         "custom/niri-taskbar"
     ],
     "modules-right": [
+        "network#vpn",
+        "network",
         "clock",
         "image#nixos"
     ],
@@ -23,6 +25,40 @@
         "tooltip": false,
         "escape": false,
         "hide-empty-text": true
+    },
+
+    "network#vpn": {
+        "interface": "tun*",
+        "rfkill": false,
+        "format-ethernet": "󰖂 {ifname}",
+        "format-linked": "",
+        "format-disconnected": "",
+        "format-disabled": "",
+        "format-alt": "󰖂 {ifname} {ipaddr}/{cidr}",
+        "tooltip-format-ethernet": "VPN: {ifname}\nIP: {ipaddr}/{cidr}"
+    },
+
+    "network": {
+        "interval": 30,
+        "max-length": 32,
+        "format-wifi": "{icon} {essid} {signalStrength}%",
+        "format-ethernet": "󰈀 {ifname}",
+        "format-linked": "󰌷 {ifname}",
+        "format-disconnected": "󰌙",
+        "format-disabled": "󰀝",
+        "format-alt": "{ifname} {ipaddr}/{cidr}",
+        "format-icons": [
+            "󰤯",
+            "󰤟",
+            "󰤢",
+            "󰤥",
+            "󰤨"
+        ],
+        "tooltip-format-wifi": "{essid} ({signalStrength}%, {frequency} GHz)\nInterface: {ifname}\nIP: {ipaddr}/{cidr}\nGateway: {gwaddr}",
+        "tooltip-format-ethernet": "{ifname} ({linkSpeed})\nIP: {ipaddr}/{cidr}\nGateway: {gwaddr}",
+        "tooltip-format-linked": "{ifname} (No IP)",
+        "tooltip-format-disconnected": "Disconnected",
+        "tooltip-format-disabled": "Networking disabled"
     },
 
     "clock": {

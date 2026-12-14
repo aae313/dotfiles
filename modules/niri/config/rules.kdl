@@ -83,7 +83,7 @@ window-rule {
 }
 
 window-rule {
-    match app-id="^Tk$" title="^tk #2$"
+    match app-id="^Tk$"
 
     open-floating true
 

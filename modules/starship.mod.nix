@@ -24,7 +24,7 @@
         settings = {
           add_newline = false;
           command_timeout = 100;
-          format = "$status$hostname\${env_var.ZMX_SESSION}$directory\${custom.jj}$nix_shell$package$c$python$lua$rust$cmd_duration$jobs$container\n$character";
+          format = "$status$hostname$directory\${custom.jj}$nix_shell$package$c$python$lua$rust$cmd_duration$jobs$container\n$character";
           palette = "modus_vivendi";
           scan_timeout = 2;
 

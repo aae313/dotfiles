@@ -1,7 +1,7 @@
 def icon:
   (.app_id // "" | ascii_downcase)
   | if startswith("foot") then ""
-    elif startswith("kitty") then "󰄛"
+    elif test("zellij") then ""
     elif test("neovide") then ""
     elif test("firefox") then ""
     elif test("discord|vesktop") then ""

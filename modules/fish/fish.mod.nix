@@ -33,7 +33,6 @@ in
               rm = "rm -rvf";
               mkdir = "mkdir -p";
               j = "just";
-              z = "zmx";
               calc = "numbat --pretty-print=always -e";
               py = "python";
               wl = "wl-copy";

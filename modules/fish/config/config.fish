@@ -6,9 +6,33 @@ if status is-interactive
     fish_vi_key_bindings
     fish_user_key_bindings
 
-    # Clear Kitty's editor flag even if Neovim crashed. Fish event handlers
-    # must be loaded at startup.
-    function __clear_in_editor --on-event fish_prompt
-        printf '\033]1337;SetUserVar=in_editor\007'
+    # Auto-name unnamed Zellij tabs from cwd while preserving manual renames.
+    if set --query ZELLIJ
+        function __zellij_rename_tab --on-variable PWD
+            set --local name (path basename -- "$PWD")
+            if test "$PWD" = "$HOME"
+                set name "~"
+            end
+
+            set --local info (zellij action current-tab-info 2>/dev/null)
+            or return
+            set --local current (string replace --regex '^name: ' '' -- $info[1])
+
+            if test "$current" = "$name"
+                set --global __zellij_auto_tab_name "$name"
+                return
+            end
+
+            if string match --quiet --regex '^Tab #[0-9]+$' -- "$current"
+                or begin
+                    set --query __zellij_auto_tab_name
+                    and test "$current" = "$__zellij_auto_tab_name"
+                end
+                zellij action rename-tab -- "$name" >/dev/null 2>&1
+                and set --global __zellij_auto_tab_name "$name"
+            end
+        end
+
+        __zellij_rename_tab
     end
 end

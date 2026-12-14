@@ -1,0 +1,4 @@
+interface:
+  display_name: "Niri"
+  short_description: "Configure Niri and write IPC scripts"
+  default_prompt: "Use $niri to configure Niri or write a script that talks to Niri over IPC."

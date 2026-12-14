@@ -14,7 +14,7 @@ _: {
         settings = {
           main = {
             font = "${fonts.mono}:size=14";
-            terminal = "kitty -e";
+            terminal = "zellij terminal -e";
             layer = "overlay";
             launch-prefix = "'app2unit --fuzzel-compat --'";
             prompt = "'>> '";

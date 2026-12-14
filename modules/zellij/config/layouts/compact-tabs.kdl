@@ -1,0 +1,81 @@
+layout {
+
+    default_tab_template {
+        pane size=1 borderless=true {
+            plugin location="https://github.com/ag14774/ade-zjstatus/releases/latest/download/zjstatus.wasm" {
+                format_left "{mode}#[fg=#@cyan@,bg=#@bgMain@,bold] {session}#[bg=#@bgMain@] {tabs}{swap_layout}"
+                format_right "{attention}{notifications}#[bg=#@bgMain@] "
+                format_space "#[bg=#@bgMain@]"
+                mode_normal "#[bg=#@bgMain@,fg=#@blue@,bold]NORMAL"
+                mode_locked "#[bg=#@bgMain@,fg=#@red@,bold]LOCKED"
+                mode_resize "#[bg=#@bgMain@,fg=#@yellow@,bold]RESIZE"
+                mode_pane "#[bg=#@bgMain@,fg=#@green@,bold]PANE"
+                mode_tab "#[bg=#@bgMain@,fg=#@cyan@,bold]TAB"
+                mode_scroll "#[bg=#@bgMain@,fg=#@rust@,bold]SCROLL"
+                mode_enter_search "#[bg=#@bgMain@,fg=#@magentaCooler@,bold]SEARCH"
+                mode_search "#[bg=#@bgMain@,fg=#@magentaCooler@,bold]SEARCH"
+                mode_rename_tab "#[bg=#@bgMain@,fg=#@magenta@,bold]RENAME TAB"
+                mode_rename_pane "#[bg=#@bgMain@,fg=#@magenta@,bold]RENAME PANE"
+                mode_session "#[bg=#@bgMain@,fg=#@blue@,bold]SESSION"
+                mode_move "#[bg=#@bgMain@,fg=#@fgMain@,bold]MOVE"
+                mode_tmux "#[bg=#@bgMain@,fg=#@fgMain@,bold]JUMP"
+                tab_normal "#[fg=#@fgDim@,bg=#@bgMain@] {attention}{index} {name} {fullscreen_indicator}{sync_indicator}{floating_indicator}"
+                tab_active "#[fg=#@fgMain@,bg=#@bgMain@,bold] {attention}{index} {name} {fullscreen_indicator}{sync_indicator}{floating_indicator}"
+                tab_separator "#[fg=#@border@,bg=#@bgMain@]⋮"
+                tab_fullscreen_indicator "󰊓 "
+                tab_sync_indicator "󰓦 "
+                tab_floating_indicator "󰉈 "
+                tab_groups "true"
+                tab_group_expanded "#[fg=#@magentaCooler@,bg=#@bgMain@,bold] {name}:"
+                tab_group_collapsed "#[fg=#@magentaCooler@,bg=#@bgMain@] {name} +{count} {attention_counts} "
+                tab_group_collapsed_active "#[fg=#@magentaCooler@,bg=#@bgMain@,bold] {name}:"
+                tab_group_hidden "#[fg=#@fgDim@,bg=#@bgMain@]+{count} {attention_counts} "
+                tab_group_separator "#[fg=#@cyan@,bg=#@bgMain@,bold]┃"
+                attention_needs_you "#[fg=#@yellowWarmer@] "
+                attention_failed "#[fg=#@red@] "
+                attention_done "#[fg=#@green@] "
+                attention_working "#[fg=#@blue@]󰔟 "
+                attention_quiet "#[fg=#@yellowFaint@]󰒲 "
+                attention_count_separator " "
+                attention_format "#[bg=#@bgMain@] {counts} "
+                swap_layout_format "#[fg=#@fgDim@,bg=#@bgMain@] {name} "
+                swap_layout_hide_if_empty "true"
+                notification_format_unread "#[bg=#@bgMain@,fg=#@yellow@,bold] 󰂚 {message} "
+                notification_format_no_notifications "#[bg=#@bgMain@]"
+                notification_show_interval "10"
+            }
+        }
+        children
+        pane size=1 borderless=true {
+            plugin location="zjhints"
+        }
+    }
+
+    swap_tiled_layout name="splits" {
+        tab max_panes=1 {
+            pane
+        }
+        tab {
+            pane split_direction="vertical" {
+                pane size="60%"
+                pane {
+                    children
+                }
+            }
+        }
+    }
+    swap_tiled_layout name="master-top" {
+        tab max_panes=1 {
+            pane
+        }
+        tab {
+            pane split_direction="horizontal" {
+                pane size="60%"
+                pane split_direction="vertical" {
+                    children
+                }
+            }
+        }
+    }
+
+}

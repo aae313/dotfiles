@@ -12,21 +12,81 @@ _: {
 
       inherit (config.local) user;
 
-      browserTypes = [
+      # Types missing from the applications' desktop entries.
+      extraBrowserTypes = [
         "application/json"
-        "application/xhtml+xml"
         "application/x-extension-htm"
         "application/x-extension-html"
         "application/x-extension-shtml"
         "application/x-extension-xht"
         "application/x-extension-xhtml"
-        "text/html"
         "x-scheme-handler/about"
         "x-scheme-handler/ftp"
-        "x-scheme-handler/http"
-        "x-scheme-handler/https"
         "x-scheme-handler/unknown"
       ];
+
+      sourceTypes = [
+        "application/toml"
+        "application/typescript"
+        "application/x-fishscript"
+        "application/xml"
+        "application/yaml"
+        "text/css"
+        "text/javascript"
+        "text/markdown"
+        "text/rust"
+        "text/x-c++hdr"
+        "text/x-c++src"
+        "text/x-chdr"
+        "text/x-csrc"
+        "text/x-go"
+        "text/x-java"
+        "text/x-log"
+        "text/x-lua"
+        "text/x-makefile"
+        "text/x-nix"
+        "text/x-python"
+        "text/x-python3"
+        "text/x-shellscript"
+      ];
+
+      imageTypes = [
+        "image/avif"
+        "image/bmp"
+        "image/gif"
+        "image/heif"
+        "image/jpeg"
+        "image/jxl"
+        "image/png"
+        "image/qoi"
+        "image/svg+xml"
+        "image/tiff"
+        "image/webp"
+        "image/x-farbfeld"
+      ];
+
+      mediaTypes = [
+        "audio/aac"
+        "audio/flac"
+        "audio/mp4"
+        "audio/mpeg"
+        "audio/ogg"
+        "audio/vnd.wave"
+        "audio/webm"
+        "audio/x-vorbis+ogg"
+        "video/mp4"
+        "video/mpeg"
+        "video/ogg"
+        "video/quicktime"
+        "video/vnd.avi"
+        "video/webm"
+        "video/x-matroska"
+      ];
+
+      extraAssociations =
+        genAttrs extraBrowserTypes (_: "firefox-nightly.desktop")
+        // genAttrs sourceTypes (_: "nv.desktop")
+        // genAttrs [ "audio/matroska" "audio/x-opus+ogg" "video/matroska" ] (_: "mpv.desktop");
     in
     {
       environment.systemPackages = [
@@ -48,15 +108,22 @@ _: {
           "dev".type = "directory";
         };
 
-        xdg.mime-apps.default-applications =
-          genAttrs browserTypes (_: singleton "firefox-nightly.desktop")
-          // {
-            "audio/*" = singleton "mpv.desktop";
-            "video/*" = singleton "mpv.desktop";
-            "image/*" = singleton "imv.desktop";
-            "text/*" = singleton "nv.desktop";
-            "inode/directory" = singleton "yazi.desktop";
-          };
+        xdg.mime-apps = {
+          added-associations = extraAssociations;
+
+          default-applications =
+            extraAssociations
+            // genAttrs imageTypes (_: "imv.desktop")
+            // genAttrs mediaTypes (_: "mpv.desktop")
+            // {
+              "application/xhtml+xml" = "firefox-nightly.desktop";
+              "text/html" = "firefox-nightly.desktop";
+              "x-scheme-handler/http" = "firefox-nightly.desktop";
+              "x-scheme-handler/https" = "firefox-nightly.desktop";
+              "text/plain" = "nv.desktop";
+              "inode/directory" = "yazi.desktop";
+            };
+        };
 
         xdg.config.files = {
           "user-dirs.conf".text = /* conf */ ''
@@ -77,7 +144,7 @@ _: {
           '';
 
           "xdg-terminals.list".text = /* conf */ ''
-            kitty.desktop
+            dev.zellij.Zellij.desktop
           '';
         };
 

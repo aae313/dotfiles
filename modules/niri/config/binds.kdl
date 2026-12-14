@@ -1,10 +1,19 @@
 binds {
     // === Apps ===
     Mod+Return hotkey-overlay-title="OpenTerminal" {
-        spawn "nirius" "focus-or-spawn" "--app-id" "kitty" "app2unit-term"
+        spawn "nirius" "focus-or-spawn" "--app-id" "dev.zellij.Zellij" "--" "app2unit" "--" "zellij" "terminal" "--create" "main"
     }
-    Mod+Ctrl+Return hotkey-overlay-title="OpenTerminal" {
+    Mod+Shift+Return hotkey-overlay-title="OpenTerminal" {
         spawn "xdg-terminal-exec"
+    }
+    Mod+Ctrl+Return hotkey-overlay-title="OpenFoot" {
+        spawn "app2unit" "foot"
+    }
+    Mod+I repeat=false hotkey-overlay-title="ZellijInbox" {
+        spawn "zellij" "terminal" "--inbox"
+    }
+    Mod+S repeat=false hotkey-overlay-title="ZellijSessions" {
+        spawn "zellij" "terminal" "--sessions"
     }
     Mod+E hotkey-overlay-title="OpenNeovide" {
         spawn "nirius" "focus-or-spawn" "--app-id" "^neovide$" "neovide"

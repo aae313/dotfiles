@@ -1,5 +1,8 @@
 @define-color color-bg alpha(#@bgMain@, 0.82);
 @define-color color-fg #@fgMain@;
+@define-color color-fg-dim #@fgDim@;
+@define-color color-green #@green@;
+@define-color color-red #@red@;
 @define-color color-tooltip-bg #@bgDim@;
 @define-color color-tooltip-fg #@fgMain@;
 
@@ -26,14 +29,29 @@ window#waybar.hidden {
 }
 
 #clock,
+#network,
 #custom-niri-taskbar {
   border-radius: 100px;
   color: @color-fg;
   min-height: 0;
 }
 
-#clock {
+#clock,
+#network {
   padding: 0px 8px;
+}
+
+#network.vpn {
+  color: @color-green;
+}
+
+#network.disconnected {
+  color: @color-red;
+}
+
+#network.disabled,
+#network.linked {
+  color: @color-fg-dim;
 }
 
 #image {

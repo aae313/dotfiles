@@ -16,6 +16,7 @@ _: {
       ];
 
       environment.systemPackages = [
+        pkgs.harmonia
         pkgs.pciutils
         pkgs.psmisc
         pkgs.sysstat

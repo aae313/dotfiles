@@ -6,7 +6,5 @@ _: {
     };
 
     services.gnome.gcr-ssh-agent.enable = false;
-
-    services.openssh.enable = false;
   };
 }
